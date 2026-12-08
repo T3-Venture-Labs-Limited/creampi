@@ -1,0 +1,9 @@
+│ ✓ read main.go 8 lines                                           2ms
+│   1  package main
+│   2  
+│   3  import "fmt"
+│   4  
+│   5  // main prints.
+│   6  func main() {
+│   7  	fmt.Println("hi", 42)
+│   8  }

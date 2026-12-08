@@ -1,0 +1,40 @@
+  │ hi                                                                                   ╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱
+
+                                                                                         ████████████
+                                                                                          █ ██  ██ ▀    creampi
+                                                                                          ▀ ██  ██      default
+                                                                                            ▒▒  ██      vdev
+                                                                                                ██
+
+                                                                                         ╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱
+
+                                                                                         New session
+                               ╭────────────────────────────────────────────────────────╮
+                               │ SIDE  esc close                                        │
+                               │                                                        │
+                               │ h          back to where the keyboard was (alt+d, esc) │
+                               │ j/k enter  move · open its full view                   │
+                               │ x          end a shell session (on a Shells entry)     │
+                               │ T          take over a shell session                   │
+                               │ tab        focus editor                                │
+                               │ ctrl+d     details (header layout)                     │
+                               │ ?          the keys of this place                      │
+                               │                                                        │
+                               │ everywhere                                             │
+                               │ ctrl+p     commands                                    │
+                               │ ctrl+/     the keys of this place                      │
+                               │ f1         the keys of this place (the same as ctrl+/) │
+                               │ f2         settings                                    │
+                               ╰────────────────────────────────────────────────────────╯
+
+
+
+
+
+
+
+
+╭──────────────────────────────────────────────────────────────────────────────────────╮
+│ ❯                                                                                    │
+╰──────────────────────────────────────────────────────────────────────────────────────╯
+ SIDE                                                                                                              ?% 

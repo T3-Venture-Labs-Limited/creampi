@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: check (${{ matrix.os }}, Pi ${{ matrix.pi }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, pi: "1.4.0" }   # the oldest Pi creampi supports
+          - { os: ubuntu-latest, pi: "1.5.0" }   # the newest at the time of writing
+          - { os: macos-latest, pi: "1.5.0" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      # Node 26, which the tests were written against: with Node 22 or 24 an npm-installed Pi does not
+      # pick up an edited models.json on reload, which two bridge tests assert (see docs/development.md).
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+      # Tests that start a real Pi run against the versions in the matrix. They skip without Pi.
+      - name: Install Pi ${{ matrix.pi }}
+        run: npm install -g --ignore-scripts @earendil-works/pi-coding-agent@${{ matrix.pi }}
+      - name: Git identity for the tests that make commits
+        run: |
+          git config --global user.name "CI"
+          git config --global user.email "ci@example.invalid"
+          git config --global init.defaultBranch main
+      - name: Format and vet
+        run: make fmt vet
+      # Some tests drive a real terminal or a real Pi and are timing-sensitive on a busy shared runner,
+      # so a failed test is run again (up to twice) before it counts as a failure.
+      - name: Test
+        run: go run gotest.tools/gotestsum@latest --format testname --rerun-fails=2 --rerun-fails-max-failures=15 --packages="./..." -- -count=1 -timeout 20m
+
+  cross-build:
+    name: build ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [linux/amd64, linux/arm64, darwin/amd64, darwin/arm64]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Build
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          target="${{ matrix.target }}"
+          export GOOS="${target%/*}" GOARCH="${target#*/}"
+          go build -o /dev/null ./cmd/creampi
+
+  changelog:
+    name: changelog is updated
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check CHANGELOG.md
+        run: scripts/check-changelog.sh "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}"

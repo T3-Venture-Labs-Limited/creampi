@@ -1,0 +1,15 @@
+▀▀▀▀▀▀ default ╱╱╱╱ new session                  ctrl+d open
+  │ question number 0
+ ╭────────────────────────────────────────────────────────╮
+ │ Subscriptions                                          │
+ │ ▸ ChatGPT Plus/Pro (Codex)                             │
+ │   Claude (Anthropic)        signed in (subscription)   │
+ │                                                        │
+ │ API keys                                               │
+ │   OpenCode Go               signed in (stored key)     │
+ │   OpenRouter                                           │
+ │   xAI                       signed in (XAI_API_KEY)    │
+╭│ j/k move · enter choose · r reload · esc close         │╮
+│╰────────────────────────────────────────────────────────╯│
+╰──────────────────────────────────────────────────────────╯
+ LOGIN                                                 ?% 

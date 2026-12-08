@@ -1,0 +1,6 @@
+Background task completed: **scout**
+
+scout:
+all good
+
+Retention-managed async directory: /home/user/state/async-subagent-runs/dddd4444-0000-0000-0000-000000000000

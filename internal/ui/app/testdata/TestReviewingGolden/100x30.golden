@@ -1,0 +1,30 @@
+ Diff  All  Committed  Uncommitted  Last turn               2 files · 1/2 reviewed · 1 note +23 −23
+▸ a.go              ▎1 +22 −22│a.go  +22 −22  hunk 1/2
+  b.go                 ✓ +1 −1│ 1  1  line 01 of a.go                                               
+                              │ 2    -line 02 of a.go
+                              │ 3    -line 03 of a.go
+                              │ 4    -line 04 of a.go
+                              │ 5    -line 05 of a.go
+                              │ 6    -line 06 of a.go
+                              │ 7    -line 07 of a.go
+                              │ 8    -line 08 of a.go
+                              │ 9    -line 09 of a.go
+                              │10    -line 10 of a.go
+                              │11    -line 11 of a.go
+                              │12    -line 12 of a.go
+                              │    2 +line 02 changed at the top
+                              │▎ does this keep the old name? it reads long enough to wrap over two 
+                              │▎ rows of the pane
+                              │    3 +line 03 changed at the top
+                              │    4 +line 04 changed at the top
+                              │    5 +line 05 changed at the top
+                              │    6 +line 06 changed at the top
+                              │    7 +line 07 changed at the top
+                              │    8 +line 08 changed at the top
+                              │    9 +line 09 changed at the top
+                              │   10 +line 10 changed at the top
+                              │   11 +line 11 changed at the top
+                              │   12 +line 12 changed at the top
+                              │13 13  line 13 of a.go
+                              │14 14  line 14 of a.go
+j/k move · ctrl+d/u half page · J/K file · ]/[ hunk · / search · m reviewed · a note · … · esc close

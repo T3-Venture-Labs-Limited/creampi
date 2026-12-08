@@ -1,0 +1,49 @@
+ ╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱
+ 
+ ████████████
+  █ ██  ██ ▀    creampi
+  ▀ ██  ██      work
+    ▒▒  ██      vdev
+        ██   
+ 
+ ╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱
+ 
+ Fix login redirect loop
+ 
+  Changes ─────────────── /diff
+ 32 changed · 1 new
+ 1 deleted
+ A pkg/f00.go                 +3
+ D pkg/f01.go                 +3
+ M pkg/f02.go                 +3
+ M pkg/f03.go                 +3
+ M pkg/f04.go                 +3
+   +29 more
+ 
+  Diagnostics ─────── /problems
+ 5 errors · 10 warnings
+ ✗ auth/session.go        5E 10W
+ 
+  Skills ────────────── /skills
+ 20 loaded · 5 off
+ 12 from the project
+ skill-00
+ skill-01
+ skill-02
+ skill-03
+ skill-04
+   +15 more
+ 
+  Status ──────────────────────
+   ponytail: full
+   langfuse ✓
+
+
+
+
+
+
+
+
+
+

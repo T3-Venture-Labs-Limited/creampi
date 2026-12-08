@@ -1,0 +1,37 @@
+╭─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Extensions ╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱ │
+│ Skills  Packages  MCP  Tools │
+│ save to [User] Project │
+│ / to search │
+│ │
+│ ─ user skills (1)                                              │ package skill s2 │
+│ ✓ u1                                        default · ≈N tok  │ package pk · <path>
+│ ─ project skills (1)                                           │ <path>
+│ ? p1                                              ? · ≈N tok  │ user: off · project: inherits │
+│ ─ package pk (2)                                               │ updated from: package pk 1.0.0 │
+│ ✓ s1                                        default · ≈N tok  │ │
+│ × s2                          package filter (user) · ≈N tok  │ │
+│                                                                │ │
+│                                                                │ │
+│                                                                │ │
+│                                                                │ │
+│                                                                │ │
+│                                                                │ │
+│                                                                │ │
+│                                                                │ │
+│                                                                │ │
+│                                                                │ │
+│                                                                │ │
+│                                                                │ │
+│                                                                │ │
+│                                                                │ │
+│                                                                │ │
+│                                                                │ │
+│                                                                │ │
+│                                                                │ │
+│                                                                │ │
+│                                                                │ │
+│                                                                │ │
+│ │
+│ enter toggle · u user · p project · o session · r reset · m/M group · C copy · U update · ←→ tab · … · esc close │
+╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

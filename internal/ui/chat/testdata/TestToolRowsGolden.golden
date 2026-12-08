@@ -1,0 +1,13 @@
+│ ✓ $ ls timeout=5                                                12ms
+│   a.go
+│   b.go
+
+│ ⠋ read internal/x.go
+
+│ ✓ mcp__github__search_issues label:bug state:open              800ms
+│   3 issues
+
+│ ✓ grep TODO in internal 2 matches · 2 files                     40ms
+
+│   ✓ read nested.txt 1 line                                       3ms
+

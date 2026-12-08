@@ -1,0 +1,8 @@
+Background task failed: **reviewer**
+
+reviewer:
+400 {"type":"error","error":{"type":"invalid_request_error","message":"Claude Code 2.1.280 does not support this model; version 2.1.290 or newer is required. Run 'claude update', or update the Claude desktop app, then try again.","details":{"error_code":"claude_code_version_too_old"}},"request_id":"req_0001"}
+
+Retention-managed async directory: /home/user/.local/state/pi/subagents-runtime/async-subagent-runs/eeee1111-0000-0000-0000-000000000000
+
+Session file: /home/user/.pi/agent/sessions/--home-user-project--/2026-11-10T06-21-10-074Z_0000/abcd0001/run-0/session.jsonl

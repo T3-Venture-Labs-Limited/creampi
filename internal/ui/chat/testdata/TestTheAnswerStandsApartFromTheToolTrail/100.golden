@@ -1,0 +1,80 @@
+  │ why is the build slow?                                                                          
+                                                                                                    
+  │ ✓ read Makefile 2 lines                                                                    12ms 
+  │                                                                                                 
+  │ ✓ grep Spinner in internal 2 matches · 2 files                                             12ms 
+  │                                                                                                 
+  │ ✓ ls internal 1 entry                                                                      12ms 
+  │                                                                                                 
+  │ ✓ read go.mod 1 line                                                                       12ms 
+  │                                                                                                 
+  │ ✓ $ go build ./...                                                                         12ms 
+  │   ok                                                                                            
+  │                                                                                                 
+  │ ✓ find *.go 2 files                                                                        12ms 
+  │                                                                                                 
+  │ › The first reads are done; now the build itself.                                               
+  │                                                                                                 
+  │ ✓ read Makefile 2 lines                                                                    12ms 
+  │                                                                                                 
+  │ ✓ grep Spinner in internal 2 matches · 2 files                                             12ms 
+  │                                                                                                 
+  │ ✓ ls internal 1 entry                                                                      12ms 
+  │                                                                                                 
+  │ ✓ read go.mod 1 line                                                                       12ms 
+  │                                                                                                 
+  │ ✓ $ go build ./...                                                                         12ms 
+  │   ok                                                                                            
+  │                                                                                                 
+  │ ✓ find *.go 2 files                                                                        12ms 
+                                                                                                    
+  The build is slow because cgo is on.                                                              
+                                                                                                    
+  Second paragraph about the cause.                                                                 
+                                                                                                    
+  Third paragraph with the fix.                                                                     
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    

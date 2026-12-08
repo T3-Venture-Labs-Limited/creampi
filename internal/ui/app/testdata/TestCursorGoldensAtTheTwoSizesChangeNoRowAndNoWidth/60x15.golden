@@ -1,0 +1,15 @@
+▀▀▀▀▀▀ default ╱╱╱╱ new session                  ctrl+d open
+  │ what does the cursor look like?
+
+┌ It is ⟦o⟧ne cell on a character of the text.               
+│                                                          
+│ • a list item that is long enough that it wraps onto a   
+│ second line here                                         
+└ • second item                                            
+
+
+
+╭──────────────────────────────────────────────────────────╮
+│ ❯                                                        │
+╰──────────────────────────────────────────────────────────╯
+ NORMAL                                                ?% 

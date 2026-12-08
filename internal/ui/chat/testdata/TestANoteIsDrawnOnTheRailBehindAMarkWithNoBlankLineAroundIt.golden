@@ -1,0 +1,40 @@
+  │ go                                                      
+                                                            
+  │ ✓ read a 1 line                                    1.0s 
+  │                                                         
+  │ › First paragraph of the note                           
+  │                                                         
+  │   Second paragraph that is long enough to wrap over     
+  │   more than one row of this narrow view.                
+  │                                                         
+  │ ✓ read b 1 line                                    1.0s 
+                                                            
+  the answer                                                
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            

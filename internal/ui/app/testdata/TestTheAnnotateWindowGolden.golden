@@ -1,0 +1,30 @@
+▀▀▀▀▀▀ default ╱╱╱╱ new session                                                          ctrl+d open
+  │ why is the build slow?
+
+  answe╭───────────────────────────────────────────────────────────────────────────────────╮       
+       │ Annotate ╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱ │
+  ◇ fak│                                                                                   │───────
+       │ ─ Turn 2: fix it                                                                  │
+  │ fix│ ─ Trace trace-bb · Nov 12 10:10:00 · matched by the turn number                   │
+       │ ─ Score                                                                           │
+  answe│ quality                                                               number 1–5  │       
+       │ pass_fail                                                            pass / fail  │
+  ◇ fak│ ─ Trace                                                                           │───────
+       │ Comment on the trace                                                              │
+  │ tha│ Add to an annotation queue                                                        │
+       │ Open in the browser                                                            o  │
+  answe│ ─ Scores on this trace                                                            │       
+       │ ─ pass_fail  fail   (api · Nov 12 10:15)                                          │
+  ◇ fak│                                                                                   │───────
+       │                                                                                   │
+       │                                                                                   │
+       │                                                                                   │
+       │                                                                                   │
+       │                                                                                   │
+       │                                                                                   │
+       │                                                                                   │
+↓ new c│ enter choose · o open · r look again · esc close                                  │
+╭──────╰───────────────────────────────────────────────────────────────────────────────────╯───────╮
+│ ❯                                                                                                │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+ ANNOTATE                                                                                      ?% 

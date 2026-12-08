@@ -1,0 +1,7 @@
+Background tasks completed (1): **workflow**
+
+1. workflow
+Done.
+Retention-managed async directory: /home/user/state/async-subagent-runs/aaaa1111-0000-0000-0000-000000000000
+Workflow run: aaaa1111-0000-0000-0000-000000000000
+Child runs: scout=bbbb2222-0000-0000-0000-000000000000 (completed), review=cccc3333-0000-0000-0000-000000000000 (failed)

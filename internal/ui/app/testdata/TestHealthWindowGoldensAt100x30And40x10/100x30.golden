@@ -1,0 +1,30 @@
+▀▀▀▀▀▀ default ╱╱╱╱ new session                                                ◆ 1  ✗ 3  ctrl+d open
+  │ question number 0
+
+  answe╭───────────────────────────────────────────────────────────────────────────────────╮
+       │ Health ╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱ │
+  │ que│                                                                                   │
+       │ Profile ────────────────────────────────────────────────────────────────────────┃ │
+  answe│ ✗ settings.json: settings.json is not valid JSON                          broken  │
+       │ Extensions ─────────────────────────────────────────────────────────────────────  │
+       │ ! pi-memory needs qmd for its search                                   attention  │
+       │ Skills ─────────────────────────────────────────────────────────────────────────  │
+       │ ! x has no description                                                 attention  │
+       │ Fine ───────────────────────────────────────────────────────────────────────────  │
+       │ ─ ✓ MCP servers                                                                   │
+       │ ─ ✓ Tools                                                                         │
+       │ ─ ✓ Context                                                                       │
+       │                                                                                   │
+       │ ────────────────────────────────────────                                          │
+       │ settings.json: settings.json is not valid JSON                                    │
+       │                                                                                   │
+       │ Why: a settings file that does not parse is ignored by Pi, and creampi cannot ch… │
+       │ Fix: fix the JSON by hand, then reload                                            │
+       │                                                                                   │
+       │ Enter opens the session tab                                                       │
+       │                                                                                   │
+       │ enter go there · j/k move · esc close                                             │
+╭──────╰───────────────────────────────────────────────────────────────────────────────────╯───────╮
+│ ❯                                                                                                │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+ HEALTH  /work/proj                                                                           ?% 

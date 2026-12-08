@@ -1,0 +1,30 @@
+▀▀▀▀▀▀ default ╱╱╱╱ new session                                                          ctrl+d open
+  │ question number 0
+
+  answer number 0 to it
+
+  │ question number 1
+        ╭──────────────────────────────────────────────────────────────────────────────────╮
+  answer│ Sign in                                                                          │
+        │ ──────────────────────────────────────────────────────────────────────────────── │
+        │ Signing in to ChatGPT Plus/Pro (Codex)                                           │
+        │                                                                                  │
+        │ Approve the sign-in in your browser                                              │
+        │ Open this address:                                                               │
+        │   https://auth.example/authorize?client=creampi&state=abc123                     │
+        │   (opened in your browser)                                                       │
+        │                                                                                  │
+        │ Enter this code:  ABCD-1234                                                      │
+        │   at https://auth.example/device                                                 │
+        │                                                                                  │
+        │ waiting…                                                                         │
+        │ ──────────────────────────────────────────────────────────────────────────────── │
+        │ c copy link · o open · x copy code · esc cancel                                  │
+        ╰──────────────────────────────────────────────────────────────────────────────────╯
+
+
+
+╭──────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ ❯                                                                                                │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+ LOGIN                                                                                         ?% 

@@ -1,0 +1,40 @@
+▌ │ hi                                                                                   ╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱
+                          ╭──────────────────────────────────────────────────────────────────╮
+                          │ NORMAL  esc close                                                │███████
+                          │                                                                  │  ██ ▀    creampi
+                          │ tab          focus editor (esc first cancels a selection)        │  ██      default
+                          │ h j k l      move the cursor over the text                       │  ██      vdev
+                          │ w/b          next / previous word                                │  ██
+                          │ 0/$          start / end of the line                             │
+                          │ gg/G         top / bottom (G follows new output)                 │╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱
+                          │ ctrl+d/u     half a page down / up (pgdn/pgup: a whole page)     │
+                          │ J/K          next / previous message or tool row                 │ession
+                          │ ] [ ) ( } {  next / previous prompt or answer · any text · prom… │
+                          │ gO ga        outline of the conversation · annotate the turn's … │
+                          │ v/V          select by character / by line (esc cancels)         │
+                          │ y            copy the selection; yy a line, yip a paragraph      │
+                          │ Y            copy the whole message or tool row                  │
+                          │ space        expand or fold the row under the cursor             │
+                          │ zR/zM        expand every tool row / fold them all               │
+                          │ enter        open the message or tool row in a window of its own │
+                          │ o gx gf O    open what is under the cursor · a link · a file · … │
+                          │ alt+d        go to the sidebar, or the details panel (also ctrl… │
+                          │ ctrl+l       models                                              │
+                          │ ctrl+s       sessions                                            │
+                          │ ctrl+f       subagent fleet                                      │
+                          │ ctrl+b       sidebar / header                                    │
+                          │ alt+b        side question (btw)                                 │
+                          │ ctrl+o       attach to a shell session                           │
+                          │ alt+shift+p  spawn an agent                                      │
+                          │ ctrl+t       thinking                                            │
+                          │ alt+s        enter the secret the agent asked for                │
+                          │ ?            the keys of this place                              │
+                          │ esc          stop                                                │
+                          │                                                                  │
+                          │ everywhere                                                       │
+                          │ ctrl+p       commands                                            │
+                          │ ctrl+/       the keys of this place                              │
+╭─────────────────────────│ f1           the keys of this place (the same as ctrl+/)         │
+│ ❯                       │ f2           settings                                            │
+╰─────────────────────────╰──────────────────────────────────────────────────────────────────╯
+ NORMAL                                                                                                            ?% 

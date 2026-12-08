@@ -1,0 +1,9 @@
+ Shells · 2 ──────────────────────
+ ● devserver  running
+   echo 'listening on :3000'; sle…
+   demo · listening on :3000
+ ○ lint  exited 2
+   echo 'lint failed: 3 problems'…
+   demo · lint failed: 3 problems
+--- status line ---
+$ 1 shell

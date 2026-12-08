@@ -1,0 +1,16 @@
+│ ✓ subagent reviewer: review the module                                                       1m24s
+│   ✓ 1 reviewer · fake-1 · 34.0k tok · $0.27 · 1m24s
+│       output  here's my export list
+│   ✓ 2 tester · fake-1 · 40.0k tok · $0.45 · 1m24s
+│       output  tests passed
+│   2 children · 2 done · 74.0k tokens · $0.72
+│   … 2 more lines · space or click to expand
+
+│ ✓ subagent reviewer: review the module                                                       1m24s
+│   ✓ 1 reviewer · fake-1 · 34.0k tok · $0.27 · 1m24s
+│       output  here's my export list
+│   ✓ 2 tester · fake-1 · 40.0k tok · $0.45 · 1m24s
+│       output  tests passed
+│   2 children · 2 done · 74.0k tokens · $0.72
+│   both children finished
+│   all checks passed

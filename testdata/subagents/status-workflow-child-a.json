@@ -1,0 +1,108 @@
+{
+  "lifecycleArtifactVersion": 3,
+  "runId": "3a5cdf12-5d20-49d3-ac77-56015bdb8469",
+  "sessionId": "/tmp/creampi-fixture/agent/sessions/--home-dev-.local-share-work-scratch-creampi-go-tests-creampi-h-3123111768-work--/2026-10-17T08-04-07-281Z_9291d146-2e7d-414e-beec-074692f3c11d.jsonl",
+  "completionOwnerId": "8992f536-6d54-4df2-b262-d189c0b4f91c",
+  "mode": "single",
+  "state": "running",
+  "steering": {
+    "requested": 0,
+    "scheduled": 0,
+    "pending": 0,
+    "delivered": 0,
+    "failed": 0,
+    "recovered": 0,
+    "recent": []
+  },
+  "lastActivityAt": 1792224250755,
+  "startedAt": 1792224250675,
+  "lastUpdate": 1792224250755,
+  "timeoutMs": 1800000,
+  "deadlineAt": 1792226049602,
+  "pid": 2979346,
+  "pidNamespaceScope": "pid:[4026531836]",
+  "cwd": "/tmp/creampi-fixture/work",
+  "currentStep": 0,
+  "chainStepCount": 1,
+  "parallelGroups": [],
+  "launchContractDigest": "c2b23662ca9e0a44d1c6f6e555d0af94a4551085ed004437f54f95bf74c4cddf",
+  "launchResolvedExtensions": {
+    "version": 1,
+    "source": "launch-resolved",
+    "disableAmbientExtensions": false,
+    "runtime": [
+      "sha256:ef1ab0e8a48bbcd9"
+    ],
+    "configured": [],
+    "required": [],
+    "effective": [
+      "sha256:ef1ab0e8a48bbcd9"
+    ],
+    "omitted": {
+      "runtime": 0,
+      "configured": 0,
+      "required": 0,
+      "effective": 0
+    }
+  },
+  "runFanoutBudget": {
+    "used": 2,
+    "limit": 64,
+    "remaining": 62
+  },
+  "parentWorkflowRunId": "045f3bb8-ea99-4c8d-989a-ea75f7ba4335",
+  "workflowKey": "a",
+  "processTerminal": {
+    "version": 1,
+    "state": "pending",
+    "runId": "3a5cdf12-5d20-49d3-ac77-56015bdb8469",
+    "runnerProcessInstanceId": "1639d90a-91fb-493a-99e6-fe6f41364a0d"
+  },
+  "steps": [
+    {
+      "agent": "scout",
+      "sessionName": "scout: SLOW one",
+      "description": "[prompt redacted]",
+      "context": "fresh",
+      "launchContractDigest": "c2b23662ca9e0a44d1c6f6e555d0af94a4551085ed004437f54f95bf74c4cddf",
+      "launchResolvedExtensions": {
+        "version": 1,
+        "source": "launch-resolved",
+        "disableAmbientExtensions": false,
+        "runtime": [
+          "sha256:ef1ab0e8a48bbcd9"
+        ],
+        "configured": [],
+        "required": [],
+        "effective": [
+          "sha256:ef1ab0e8a48bbcd9"
+        ],
+        "omitted": {
+          "runtime": 0,
+          "configured": 0,
+          "required": 0,
+          "effective": 0
+        }
+      },
+      "status": "running",
+      "sessionFile": "/tmp/creampi-fixture/agent/sessions/--home-dev-.local-share-work-scratch-creampi-go-tests-creampi-h-3123111768-work--/2026-10-17T08-04-07-281Z_9291d146-2e7d-414e-beec-074692f3c11d/f7f9284a-224d-4b6e-b71e-e9d005799e6b/run-0/session.jsonl",
+      "transcriptPath": "/tmp/creampi-fixture/agent/sessions/--home-dev-.local-share-work-scratch-creampi-go-tests-creampi-h-3123111768-work--/subagent-artifacts/3a5cdf12-5d20-49d3-ac77-56015bdb8469_scout_transcript.jsonl",
+      "skills": [],
+      "model": "fake/fake-1",
+      "contextLimit": 200000,
+      "recentTools": [],
+      "recentOutput": [],
+      "processTerminal": {
+        "version": 1,
+        "state": "pending",
+        "runId": "3a5cdf12-5d20-49d3-ac77-56015bdb8469",
+        "runnerProcessInstanceId": "1639d90a-91fb-493a-99e6-fe6f41364a0d"
+      },
+      "startedAt": 1792224250678,
+      "lastActivityAt": 1792224250755
+    }
+  ],
+  "artifactsDir": "/tmp/creampi-fixture/agent/sessions/--home-dev-.local-share-work-scratch-creampi-go-tests-creampi-h-3123111768-work--/subagent-artifacts",
+  "sessionDir": "/tmp/creampi-fixture/agent/sessions/--home-dev-.local-share-work-scratch-creampi-go-tests-creampi-h-3123111768-work--/2026-10-17T08-04-07-281Z_9291d146-2e7d-414e-beec-074692f3c11d/f7f9284a-224d-4b6e-b71e-e9d005799e6b/async-3a5cdf12-5d20-49d3-ac77-56015bdb8469",
+  "outputFile": "/home/user/.local/share/work-scratch/creampi/go-tests/creampi-h-3123111768/pi-subagents-uid-1000/async-subagent-runs/3a5cdf12-5d20-49d3-ac77-56015bdb8469/output-0.log"
+}

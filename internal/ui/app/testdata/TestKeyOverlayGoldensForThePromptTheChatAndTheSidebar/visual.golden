@@ -1,0 +1,40 @@
+  │ hi                                                                                   ╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱
+
+                                                                                         ████████████
+                                                                                          █ ██  ██ ▀    creampi
+                                                                                          ▀ ██  ██      default
+                                                                                            ▒▒  ██      vdev
+                                                                                                ██
+
+                          ╭──────────────────────────────────────────────────────────────────╮╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱
+                          │ VISUAL  esc close                                                │
+                          │                                                                  │ession
+                          │ h j k l      extend the selection                                │
+                          │ w/b          by word                                             │
+                          │ 0/$          to the start / end of the line                      │
+                          │ gg/G         to the top / bottom                                 │
+                          │ ctrl+d/u     half a page down / up                               │
+                          │ pgdn/pgup    a page down / up                                    │
+                          │ J/K          to the next / previous message                      │
+                          │ ] [ ) ( } {  to the next / previous prompt or answer · text · p… │
+                          │ v/V          switch to characters / lines; the same key ends it  │
+                          │ y            copy the selection and end it                       │
+                          │ Y            copy the whole message or tool row instead          │
+                          │ esc          cancel without copying                              │
+                          │ i/a          cancel and go to the prompt                         │
+                          │                                                                  │
+                          │ everywhere                                                       │
+                          │ ctrl+p       commands                                            │
+                          │ ctrl+/       the keys of this place                              │
+                          │ f1           the keys of this place (the same as ctrl+/)         │
+                          │ f2           settings                                            │
+                          ╰──────────────────────────────────────────────────────────────────╯
+
+
+
+
+
+╭──────────────────────────────────────────────────────────────────────────────────────╮
+│ ❯                                                                                    │
+╰──────────────────────────────────────────────────────────────────────────────────────╯
+ VISUAL                                                                                                            ?% 

@@ -1,0 +1,12 @@
+╭──────────────────────────────────────────────────────────────╮
+│ Session tree ╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱ │
+│                                                              │
+│ │ user fix the build                                         │
+│ │ assistant looking at it                        checkpoint  │
+│     user try approach A                                      │
+│     assistant A failed                                       │
+│ │   user try approach B                                      │
+│ ●   assistant B works                                  here  │
+│                                                              │
+│ enter move here · f fork · esc close                         │
+╰──────────────────────────────────────────────────────────────╯

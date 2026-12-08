@@ -1,0 +1,69 @@
+---
+name: creampi
+description: Use when the user asks about creampi (the terminal front end this session runs in); to update creampi, Pi, packages or skills; to change creampi's settings, profiles or secrets; to add one of creampi's optional extensions; or to report a problem with creampi.
+---
+
+# creampi {{.Version}}{{if .Commit}} ({{.Commit}}){{end}}
+
+This session runs in **creampi**, a terminal front end for Pi. The user sees creampi's screen, keys and windows, not Pi's own. Issues for creampi go to `{{.Tracker}}` on GitHub.
+
+## What you cannot do
+
+You cannot press creampi's keys or open its windows. When something is done there, say which key, command or window to use. `ctrl+/` shows the keys of the place the user is in; `/settings` (also `F2`) is the Settings window; `/reload` loads changes; `/skills` has Skills, Packages, MCP and Tools.
+
+## Where to send the user
+
+- `/context`: what fills the model's context (system prompt, each skill and tool, context files, the conversation) with sizes; Enter on a skill or tool goes to its switch. For "why is my context so full".
+- `/health`: what is broken or wasteful in the profile (a failed extension, two skills with one name, an MCP server with no tool) and how to fix it. `/problems` lists diagnostics and extensions that failed to load. `/notifications` lists what Pi, extensions and creampi announced (updates, skills defined twice, warnings); the header or sidebar counts the unread ones, and `y` / `Y` copy one or all.
+- `/memory`: the memory files and what was added to the prompt, to read. The agent's memory tools change memory, not this window.
+- `/diff`: the changes against the branch point, to review. `m` marks a file reviewed, `a` writes a note on a line, and closing turns the notes into a prompt draft.
+- In the chat: `]` `[` jump between prompts and answers (the notes between tool calls are skipped), `)` `(` stop at notes too, `}` `{` go prompt to prompt, `gO` opens an outline; `o` (or `gx`, `gf`, `O`) opens the file or link under the cursor in the editor or browser. A finished turn is one summary line; `space` opens it.
+- `ga` on a turn (or `/annotate`) scores, comments on or queues its Langfuse trace, with the `langfuse` extension and its keys.
+- `alt+d` focuses the details panel; the mode line shows the cost. The sidebar's Changes, Diagnostics and Skills sections say `/diff`, `/problems` and `/skills`.
+
+## Updating
+
+- **creampi itself:** from its clone, `git pull && ./scripts/install.sh`, then the user restarts creampi.
+- **Pi:** `/update pi` in creampi (it asks first, then stops Pi, updates it and starts it again on this session).
+- **Packages (extensions and skills that come in packages):** `/update`, then `/reload` to load them. A change made in a shell outside creampi (`pi install`, `pi update --extensions`, a hand edit of `settings.json`) takes effect only after `/reload` or a restart: tell the user.
+- **A skill that is a loose folder** has no update command. If it is a git checkout, the Skills window's `U` updates it; otherwise ask the user where it came from.
+- Never run a bare `pi update`: it updates Pi itself. For packages alone it is `pi update --extensions`.
+
+## Optional extensions
+
+creampi has features that need extra extensions in the profile. Add one with `creampi extensions install NAME --profile PROFILE`, and **show the user the result of `--dry-run` first**; when the user agrees, run it again with `--yes` (it refuses to ask a question from a tool), then tell the user to `/reload`. If you do not know the profile, leave `--profile` out: it then targets the profile this shell is in, and says so when it cannot tell, in which case ask the user. They are:
+
+{{range .Addons}}- `{{.ID}}`: {{.Title}}{{if eq .Kind "program"}} (a program on PATH that creampi never installs: {{.HowTo}}){{end}}. Without it: {{.Without}}.
+{{end}}
+`creampi extensions` lists, for each profile, which of these it has and what each adds.
+
+## Skills
+
+A skill is a folder with a `SKILL.md`. Put it in the profile's `skills/` folder for one profile, in the project's `.pi/skills/` for one project, or in `~/.agents/skills/` for every profile. It is switched off for a profile, a project or one session in the Skills window (`/skills`: `u` user, `p` project, `o` this session). `/reload` loads a change.
+
+## Settings
+
+creampi's own settings are in `~/.config/creampi/config.json`; Pi's are in the profile's `settings.json` (and a trusted project's `.pi/settings.json`). The Settings window (`/settings`) writes both safely. If you edit one by hand, keep the file valid JSON and keep every key you do not change, and tell the user to `/reload`.
+
+## Profiles
+
+`creampi profiles` lists the Pi profiles creampi found; `creampi profiles add NAME --agent-dir DIR` (or `--launcher PATH`) adds one. `creampi --profile NAME` starts one.
+
+## Secrets and private places
+
+Ask the user for a credential with the `request_secret` tool, which opens a private field: **never ask for one in the chat** and never write one into a file. creampi's own state folder (where the secrets and the debug log live) is off limits: do not read, list or write it.
+
+## Interactive programs
+
+Run programs that need typed input or a live screen with the `shell` tool, not `bash`.
+
+## Reporting a creampi bug
+
+Only when the user says something is wrong with creampi itself. Follow these steps in order.
+
+1. **Whose problem is it?** If you cannot tell, ask the user to try the same thing in plain `pi` in the same profile. If plain `pi` shows it too, it is Pi's; if an extension causes it, it is that extension's: in both cases tell the user and point them to that project, and stop there. Otherwise go on.
+2. **Gather the facts.** Tell the user that what `creampi doctor --report` prints (versions, the system, the terminal and the profile's findings) will be sent to the model, then run it (with `--profile PROFILE` only if you know it). If the debug log seems needed, **ask the user to run `creampi doctor --report --log` themselves** and paste only what they are happy to share: you never read the log. Ask for the steps and what they expected.
+3. **Look first.** If `gh` is signed in (`gh auth status`), search `{{.Tracker}}`'s issues, open and closed (`gh issue list --repo {{.Tracker}} --state all --search "WORDS"`). If one matches, offer to add to it.
+4. **Draft and show it.** Use these headings, the repository's bug template's: {{range $i, $h := .Headings}}{{if $i}}, {{end}}**{{$h}}**{{end}}. Show the user the **whole draft** and change it as they ask.
+5. **File it only after the user says yes.** With `gh` signed in: `gh issue create --repo {{.Tracker}} --label bug --title "TITLE" --body-file -` (the draft on stdin). Without it, or if `gh` refuses the label, give the user a link that opens a new issue with the draft filled in: `https://github.com/{{.Tracker}}/issues/new?labels=bug&title=TITLE&body=BODY` with TITLE and BODY percent-encoded, keeping the link under 6,000 characters and, when the draft is longer, leaving the body for the user to paste. If the tracker cannot be reached, give the user the draft to send another way.
+6. **Nothing private.** No credentials, environment values, session or file contents, and no path under the home folder except as `~/…`, unless the user puts it in.

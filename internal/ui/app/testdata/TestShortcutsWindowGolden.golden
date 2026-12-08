@@ -1,0 +1,40 @@
+
+
+
+          ╭────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+          │ Keyboard shortcuts ╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱ │
+          │ / to search                                                                                                │
+          │                                                                                                            │
+          │ ▾ Everywhere                                                                                       4 keys┃ │
+          │   commands                                                                                         ctrl+p  │
+          │   the keys of this place                                                                           ctrl+/  │
+          │   the keys of this place (the same as ctrl+/)                                                          f1  │
+          │   settings                                                                                             f2  │
+          │ ▾ Editor                                                                                          21 keys  │
+          │   focus chat                                                                                          tab  │
+          │   models                                                                                           ctrl+l  │
+          │   sessions                                                                                         ctrl+s  │
+          │   subagent fleet                                                                                   ctrl+f  │
+          │   sidebar / header                                                                                 ctrl+b  │
+          │   side question (btw)                                                                               alt+b  │
+          │   attach to a shell session                                                                        ctrl+o  │
+          │   spawn an agent                                                                              alt+shift+p  │
+          │   thinking                                                                                         ctrl+t  │
+          │   details (header layout)                                                                          ctrl+d  │
+          │   the keyboard to the details: the sidebar, or the panel                                            alt+d  │
+          │   enter the secret the agent asked for                                                              alt+s  │
+          │   search the prompts you typed before                                                              ctrl+r  │
+          │   edit the prompt in your editor                                                                    alt+e  │
+          │   paste image                                                                                      ctrl+v  │
+          │   clear / quit (twice)                                                                             ctrl+c  │
+          │   send                                                                                              enter  │
+          │   newline                                                                                          ctrl+j  │
+          │   re-open session (after an outside change)                                                        ctrl+r  │
+          │   fork session (after an outside change)                                                           ctrl+g  │
+          │                                                                                                            │
+          │ enter fold / unfold a group · / search · esc close                                                         │
+          ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ ❯                                                                                                                              │
+╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ SETTINGS                                                                                                                    ?%

@@ -1,0 +1,40 @@
+│ ✓ lens_diagnostics internal/rpc/frame.go +1                                        120ms
+│   3 diagnostics in 2 files
+│   … 4 more lines · space or click to expand
+
+│ ✓ lens_diagnostics main.go                                                         120ms
+│   clean · 1 file checked
+
+│ ✓ lsp_navigation references internal/pi/index.go:12                                120ms
+│   3 lines · internal/pi/index.go:12:6
+│   … 2 more lines · space or click to expand
+
+│ ✓ ast_grep_search fmt.Errorf($$$) 2 matches · 2 files lang=go                      120ms
+
+│ ✓ ast_grep_replace old($A)                                                         120ms
+│   2 files would change
+
+│ ✓ ast_grep_outline internal/pi/index.go                                            120ms
+│   4 lines · type Summary struct
+│   … 3 more lines · space or click to expand
+
+│ ✓ module_report internal/pi/index.go                                               120ms
+│   2 lines · {"path":"internal/pi/index.go","entries":[]}
+│   … 1 more lines · space or click to expand
+
+│ ✓ read_symbol internal/pi/index.go Scan                                            120ms
+│   4 lines · func Scan(dir string, cache Cache) []Summary {
+│   … 3 more lines · space or click to expand
+
+│ ✓ read_enclosing internal/pi/index.go:42                                           120ms
+│   3 lines · func summarize(file string) {
+│   … 2 more lines · space or click to expand
+
+│ ✓ symbol_search authenticate user                                                  120ms
+│   3 lines · internal/auth/user.go  score 9.1
+│   … 2 more lines · space or click to expand
+
+│ ✓ project_report session manager                                                   120ms
+│   2 lines · Hubs: internal/pi/index.go
+│   … 1 more lines · space or click to expand
+

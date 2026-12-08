@@ -1,0 +1,272 @@
+[
+ {
+  "match": "Which Go version does tally need",
+  "title": "Go version tally needs",
+  "steps": [
+   {
+    "pause": 0.3,
+    "calls": [
+     [
+      "read",
+      {
+       "path": "go.mod"
+      }
+     ]
+    ]
+   },
+   {
+    "pause": 0.3,
+    "reply": "Go 1.24: it is the `go` line in **go.mod**, and nothing in the code needs a newer one."
+   }
+  ]
+ },
+ {
+  "match": "What does tally print when a row is bad",
+  "title": "Errors on a bad row",
+  "steps": [
+   {
+    "pause": 0.3,
+    "calls": [
+     [
+      "read",
+      {
+       "path": "sum.go"
+      }
+     ]
+    ]
+   },
+   {
+    "pause": 0.3,
+    "reply": "`tally: row 3: strconv.ParseFloat: parsing \"n/a\": invalid syntax` on standard error, and it exits with status 1."
+   }
+  ]
+ },
+ {
+  "match": "How does tally read its settings",
+  "title": "How tally reads its settings",
+  "steps": [
+   {
+    "pause": 0.6,
+    "think": "Find where the settings file is opened, then read it.",
+    "say": "I'll look for where the settings are loaded.",
+    "calls": [
+     [
+      "bash",
+      {
+       "command": "grep -n LoadConfig *.go"
+      }
+     ]
+    ]
+   },
+   {
+    "pause": 0.8,
+    "calls": [
+     [
+      "read",
+      {
+       "path": "config.go"
+      }
+     ],
+     [
+      "read",
+      {
+       "path": "tally.json"
+      }
+     ]
+    ]
+   },
+   {
+    "pause": 0.6,
+    "reply": "`LoadConfig` in **config.go** reads `tally.json` from the working folder. A missing file is not an error: the defaults apply.\n\n| Setting | Type | Default |\n|---|---|---|\n| `column` | string | the first column |\n| `delimiter` | string | `,` |\n| `skipHeader` | bool | `false` |\n\nThis folder's `tally.json` adds up the `amount` column of a file separated by semicolons:\n\n```json\n{\"column\": \"amount\", \"delimiter\": \";\", \"skipHeader\": true}\n```\n",
+    "delay": 0.045
+   }
+  ]
+ },
+ {
+  "match": "default to a tab for .tsv",
+  "title": "Tab delimiter for TSV files",
+  "steps": [
+   {
+    "pause": 0.6,
+    "calls": [
+     [
+      "edit",
+      {
+       "path": "config.go",
+       "edits": [
+        {
+         "oldText": "func LoadConfig(path string) (Config, error) {\n\tc := Config{Delimiter: \",\"}",
+         "newText": "func LoadConfig(path, input string) (Config, error) {\n\tc := Config{Delimiter: \",\"}\n\tif strings.HasSuffix(input, \".tsv\") {\n\t\tc.Delimiter = \"\\t\"\n\t}"
+        }
+       ]
+      }
+     ]
+    ]
+   },
+   {
+    "pause": 0.5,
+    "reply": "Done. A missing `delimiter` now falls back to a **tab** when the input is read from a `.tsv` file:\n\n- `LoadConfig` takes the input's name as a second argument\n- the old default, `,`, still applies to everything else\n\nRun `go test ./...` to check the two existing tests still pass.",
+    "delay": 0.03
+   }
+  ]
+ },
+ {
+  "match": "Review tally before the release",
+  "title": "Review before the release",
+  "steps": [
+   {
+    "pause": 0.5,
+    "say": "I'll split the review three ways.",
+    "calls": [
+     [
+      "subagents_enable",
+      {}
+     ]
+    ]
+   },
+   {
+    "pause": 0.5,
+    "calls": [
+     [
+      "subagent",
+      {
+       "workflowScript": "const r = await runs.all([\n  { key: \"parser\", agent: \"reviewer\", task: \"Check sum.go for rows that would break the parser\" },\n  { key: \"tests\", agent: \"scout\", task: \"List what the tests in sum_test.go do not cover\" },\n  { key: \"docs\", agent: \"scout\", task: \"Check README.md against the flags in main.go\" }\n]);\nreturn r.map(x => x.output);"
+      }
+     ]
+    ]
+   },
+   {
+    "pause": 0.3,
+    "reply": "Three reviewers are on it in the background. I'll put their findings together when they are back."
+   }
+  ]
+ },
+ {
+  "match": "Check sum.go for rows",
+  "steps": [
+   {
+    "pause": 1.5,
+    "say": "Reading the parser first.",
+    "calls": [
+     [
+      "read",
+      {
+       "path": "sum.go"
+      }
+     ]
+    ]
+   },
+   {
+    "pause": 2.5,
+    "calls": [
+     [
+      "grep",
+      {
+       "pattern": "row\\[col\\]",
+       "path": "."
+      }
+     ]
+    ]
+   },
+   {
+    "pause": 2.5,
+    "calls": [
+     [
+      "read",
+      {
+       "path": "config.go"
+      }
+     ]
+    ]
+   },
+   {
+    "pause": 3,
+    "reply": "Two rows break it: a row shorter than the column index panics on `row[col]`, and a named column that is missing gives index -1."
+   }
+  ]
+ },
+ {
+  "match": "List what the tests in sum_test.go",
+  "steps": [
+   {
+    "pause": 0.5,
+    "calls": [
+     [
+      "read",
+      {
+       "path": "sum_test.go"
+      }
+     ]
+    ]
+   },
+   {
+    "pause": 1.5,
+    "say": "Two tests, both on well-formed input.",
+    "calls": [
+     [
+      "find",
+      {
+       "pattern": "*_test.go"
+      }
+     ]
+    ]
+   },
+   {
+    "pause": 1.5,
+    "calls": [
+     [
+      "grep",
+      {
+       "pattern": "func Test",
+       "path": "."
+      }
+     ]
+    ]
+   },
+   {
+    "pause": 1.5,
+    "reply": "Not covered: an empty file, a bad number, a missing named column, and LoadConfig itself."
+   }
+  ]
+ },
+ {
+  "match": "Check README.md against the flags",
+  "steps": [
+   {
+    "pause": 0.5,
+    "calls": [
+     [
+      "read",
+      {
+       "path": "README.md"
+      }
+     ]
+    ]
+   },
+   {
+    "pause": 0.5,
+    "calls": [
+     [
+      "read",
+      {
+       "path": "main.go"
+      }
+     ]
+    ]
+   },
+   {
+    "pause": 0.5,
+    "reply": "The README matches: `-config` is the only flag, and it defaults to tally.json."
+   }
+  ]
+ },
+ {
+  "match": "Background task completed",
+  "steps": [
+   {
+    "pause": 0.3,
+    "reply": "Noted."
+   }
+  ]
+ }
+]

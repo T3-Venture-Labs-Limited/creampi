@@ -1,0 +1,37 @@
+╭─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Settings ╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱ │
+│ save to [User] Project                                                                                              │
+│ / to search                                                                                                         │
+│                                                                                                                     │
+│ Appearance ──────────────────────────────────────────────────┃ │ enter changes it for this session only · d also    │
+│ Theme                                                 charm ›  │ saves it as the default (user)                     │
+│ Sidebar layout                                      sidebar ›  │                                                    │
+│ Notifications                                              on  │                                                    │
+│ Terminal progress                                         off  │                                                    │
+│ Images                                                 auto ›  │                                                    │
+│ Cursor shape                                            bar ›  │                                                    │
+│ Cursor blink                                               on  │                                                    │
+│ Cursor colour                                         theme ›  │                                                    │
+│ Tool density                                       balanced ›  │                                                    │
+│ Fold finished turns                                        on  │                                                    │
+│ Reduced motion                                            off  │                                                    │
+│ Mouse                                                      on  │                                                    │
+│ Mode line glyphs                                  powerline ›  │                                                    │
+│ Icons                                               unicode ›  │                                                    │
+│ Links open in                                        system ›  │                                                    │
+│ Panes open                                            right ›  │                                                    │
+│ Agent guide                                                on  │                                                    │
+│ Session ─────────────────────────────────────────────────────  │                                                    │
+│ Model                                                       …  │                                                    │
+│ Thinking level                                              …  │                                                    │
+│ Steering mode                                               …  │                                                    │
+│ Follow-up mode                                              …  │                                                    │
+│ Auto-compaction                                             …  │                                                    │
+│ Models ──────────────────────────────────────────────────────  │                                                    │
+│ ─ Defaults · used by new sessions                              │                                                    │
+│ Default model                             automatic · default  │                                                    │
+│ Default thinking level                       medium · default  │                                                    │
+│                                                                                                                     │
+│ 1 change pending: model patterns · a Apply                                                                          │
+│ enter change · d save as default · / search · s scope · a apply · esc close                                         │
+╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

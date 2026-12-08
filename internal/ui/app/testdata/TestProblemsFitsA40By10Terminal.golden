@@ -1,0 +1,10 @@
+▀▀▀▀▀▀ work ╱╱╱╱ Fix login…  ctrl+d open
+ ╭────────────────────────────────────╮│
+ │ Problems ╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱ ││
+ │ / to search                        ││
+ │ ✗ auth/session.go:1  boom 0      ┃ │┃
+ │ ✗ auth/session.go:2  boom 1        │┃
+╭│ esc close                          │╮
+│╰────────────────────────────────────╯│
+╰──────────────────────────────────────╯
+ PROBLEMS  ~/creampi              ?% 

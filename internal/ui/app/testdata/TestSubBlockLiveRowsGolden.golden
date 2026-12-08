@@ -1,0 +1,28 @@
+110 columns
+Subagents · 1 needs attention · 2 running · 1 queued ─────────────────────────────────────── 3.7k tok · ctrl+f
+ ! b agent  needs attention · Three screens drafted, one open question                             1m24s  1.1k
+ ⠋ a agent  edit src/lib/money/fees.ts                                                             1m24s  1.6k
+ ⠋ c agent  Research payout rails                                                                  1m24s   986
+ · d agent  queued                                                                                            
+
+72 columns
+Subagents · 1 needs attention · 2 running · 1 queued ───────────────────
+ ! b agent  needs attention · Three screens drafted, one o…  1m24s  1.1k
+ ⠋ a agent  edit src/lib/money/fees.ts                       1m24s  1.6k
+ ⠋ c agent  Research payout rails                            1m24s   986
+ · d agent  queued                                                      
+
+44 columns
+Subagents · 1 needs attention · 2 running ·…
+ ! b agent  needs attention · Three …  1m24s
+ ⠋ a agent  edit src/lib/money/fees.…  1m24s
+ ⠋ c agent  Research payout rails      1m24s
+ · d agent  queued                          
+
+30 columns
+Subagents · 1 needs attention…
+ ! b agent  needs atte…  1m24s
+ ⠋ a agent  edit src/l…  1m24s
+ ⠋ c agent  Research p…  1m24s
+ · d agent  queued            
+

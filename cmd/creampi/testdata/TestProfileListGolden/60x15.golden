@@ -1,0 +1,15 @@
+
+             ████████████
+              █ ██  ██ ▀    creampi
+              ▀ ██  ██      choose a Pi profile
+                ▒▒  ██   
+                    ██   
+
+   pi-writing
+   agent ~/.pi/profiles/pi-writing  ·  starts in ~/writing
+ ❯ pi-dev
+   agent ~/.pi/profiles/pi-dev  ·  starts in ~
+   pi-ops
+   agent ~/.pi/profiles/pi-ops  ·  starts in ~/acme-ops
+
+             ↑↓ choose · enter start · esc quit

@@ -1,0 +1,34 @@
+╭────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Settings ╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱ │
+│ save to [User] Project                                                                             │
+│ / to search                                                                                        │
+│                                                                                                    │
+│ Model                                                                                           …  │
+│ Thinking level                                                                                  …  │
+│ Steering mode                                                                                   …  │
+│ Follow-up mode                                                                                  …  │
+│ Auto-compaction                                                                                 …  │
+│ Models ──────────────────────────────────────────────────────────────────────────────────────────  │
+│ ─ Defaults · used by new sessions                                                                  │
+│ Default model                                                                 automatic · default┃ │
+│ Default thinking level                                                           medium · default  │
+│ ─ Cycle list · enabledModels · all models                                                          │
+│ + add a pattern                                                                                    │
+│ ─ models.json                                                                                      │
+│ View models.json                                                                   secrets hidden  │
+│ Open models.json in your editor                                                                    │
+│ ▸ Reasoning and notices                                                                         5  │
+│ ▾ Context and compaction                                                                        5  │
+│ Compaction: reserved tokens                                                          32768 · user  │
+│                                                                                                    │
+│ ────────────────────────────────────────                                                           │
+│ Room kept for the model's answer. Compaction starts when the context gets this close to full.      │
+│                                                                                                    │
+│ key  compaction.reserveTokens                                                                      │
+│ default  16384                                                                                     │
+│ 0 or more                                                                                          │
+│                                                                                                    │
+│ takes effect after Apply, which restarts Pi on this session                                        │
+│                                                                                                    │
+│ enter change · r reset · / search · s scope · a apply · esc close                                  │
+╰────────────────────────────────────────────────────────────────────────────────────────────────────╯

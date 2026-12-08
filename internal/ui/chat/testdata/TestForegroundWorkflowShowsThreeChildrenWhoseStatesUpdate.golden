@@ -1,0 +1,21 @@
+│ ⠋ subagent workflow · 1 child                                                                   0s
+│   waiting for 1 subagent · 0s ⠋
+│   ◐ a scout · 0s
+
+│ ⠋ subagent workflow · 3 children                                                                0s
+│   waiting for 3 subagents · 0s ⠋
+│   ◐ a scout · 0s
+│   ◐ b reviewer · 0s
+│   ◐ c worker · 0s
+
+│ ⠋ subagent workflow · 3 children                                                                0s
+│   ✓ a scout
+│   ✓ b reviewer
+│   ✓ c worker
+
+│ ✓ subagent workflow · 3 children                                                             250ms
+│   ✓ a scout · fake/fake-1
+│   ✓ b reviewer · fake/fake-1:high
+│   ✓ c worker · fake/fake-1:high
+│   3 children · 3 done
+│   … 16 more lines · space or click to expand

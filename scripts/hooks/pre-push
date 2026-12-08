@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Installed with `make hooks`. Blocks a push whose commits do not update CHANGELOG.md.
+set -euo pipefail
+root="$(git rev-parse --show-toplevel)"
+zero="0000000000000000000000000000000000000000"
+status=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ "$local_sha" = "$zero" ] && continue          # deleting a ref
+  case "$local_ref" in refs/tags/*) continue ;; esac
+  "$root/scripts/check-changelog.sh" "$remote_sha" "$local_sha" || status=1
+done
+exit $status

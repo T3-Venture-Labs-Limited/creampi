@@ -1,0 +1,40 @@
+  │ hello                                                                                ╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱
+
+                                                                                         ████████████
+                                                                                          █ ██  ██ ▀    creampi
+                                                                                          ▀ ██  ██      default
+                                                                                            ▒▒  ██      vdev
+                                                                                                ██
+
+                                                                                         ╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱
+
+                                                                                         New session
+
+
+                            ╭──────────────────────────────────────────────────────────────╮
+                            │ OpenSpec ╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱ │
+                            │                                                              │
+                            │ ◐ add-auth                                              1/3  │
+                            │ ◐ fix-billing                                           1/3  │
+                            │                                                              │
+                            │ ────────────────────────────────────────                     │
+                            │ add-auth · spec-driven · in-progress                         │
+                            │ ✓ proposal  ✓ specs  ○ design  × tasks                       │
+                            │ 1. First group (spec: a)  1/2                                │
+                            │ 2. Second group  0/1                                         │
+                            │                                                              │
+                            │ a apply · e explore · c archive · p propose · v verify · esc │
+                            ╰──────────────────────────────────────────────────────────────╯
+
+
+
+
+
+
+OpenSpec · 2 active
+◐ add-auth     ✓ proposal ✓ specs ○ design × tasks  1/3 (blocked: tasks)
+◐ fix-billing  ✓ proposal ✓ specs ○ design × tasks  1/3 (blocked: tasks)
+╭──────────────────────────────────────────────────────────────────────────────────────╮
+│ ❯                                                                                    │
+╰──────────────────────────────────────────────────────────────────────────────────────╯
+ OPENSPEC  ~/001                                                                                                  ?% 

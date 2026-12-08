@@ -1,0 +1,10 @@
+demo · printf '\033[2J\033[1;1H\0… ● running
+Task list                                   
+                                            
+ [x] write tests                            
+ [ ] ship it                                
+                                            
+all good                                    
+                                            
+$                                           
+ctrl+] detach (the session keeps running) ·…

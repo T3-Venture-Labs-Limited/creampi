@@ -1,0 +1,65 @@
+== list
+save to [User] Project
+pi-subagents 0.73.1 · 4 agents | 
+Subagent settings | defaults, model scope, folders
+User agents | 
+planner | inherits
+Builtin agents | 
+reviewer | openai/gpt-5.6-luna · high
+scout | inherits
+worker | inherits
+--- details
+Code review specialist
+
+<agent>/npm/node_modules/pi-subagents/agents/reviewer.md
+
+Description              Code review specialist  · agent file
+Model                    openai/gpt-5.6-luna  · user override
+Thinking level           high  · agent file
+Tools                    read, grep  · agent file
+
+model scope: all agents: openai/* (warns only)
+--- help
+enter open · E eject · n new · D delete · p prompt · / search · s scope · a apply · esc close
+
+== fields
+save to [User] Project
+reviewer · builtin · <agent>/npm/node_modules/pi-subagents/agents/reviewer.md | 
+Description | Code review specialist · agent file
+Model | openai/gpt-5.6-luna · user override
+Thinking level | high · agent file
+Tools | read, grep · agent file
+Excluded tools | not set · default
+Extensions | ambient · default
+Child-only extensions | not set · default
+Skills | not set · default
+Prompt mode | replace · default
+Inherit project context | not set · default
+Inherit global context | false · default
+Inherit skills | false · default
+Context | fresh · default
+Runs in the background | not set · default
+Run timeout (ms) | not set · default
+Tool timeout (ms) | not set · default
+Can launch subagents | false · default
+Nesting depth | not set · default
+Agents it may launch | not set · default
+Acceptance role | not set · default
+Output file | not set · default
+Memory | not set · default
+Disabled | false · default
+Advertised | false · default
+Allowed models | all agents: openai/* (warns only)
+System prompt | 1 lines · opens in your editor
+--- details
+provider/model, or empty to inherit the session's model.
+
+value  openai/gpt-5.6-luna
+from   user override
+file says  claude-haiku-4-5
+
+changes are saved as an override at the scope above (subagents.agentOverrides.reviewer.model): r removes it
+
+applies to the next subagent run
+--- help
+enter change · r reset field · R reset all · p prompt · esc back · / search · s scope · a apply · esc close

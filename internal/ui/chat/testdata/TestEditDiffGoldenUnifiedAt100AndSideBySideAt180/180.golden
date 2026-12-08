@@ -1,0 +1,11 @@
+│ ✓ edit a.go +5 −3                                                                                                                                                              7ms
+│    1 package x                                                                           │  1 package x                                                                          
+│    2                                                                                     │  2                                                                                    
+│    3 func f() int {                                                                      │  3 func f() int {                                                                     
+│    4     a := 1                                                                          │  4     a := 10                                                                        
+│    5     b := 2                                                                          │  5     b := 20                                                                        
+│    6     c := 3                                                                          │  6     c := 30                                                                        
+│                                                                                          │  7     d := 40                                                                        
+│                                                                                          │  8     e := 50                                                                        
+│    9     return a                                                                        │ 11     return a                                                                       
+│   10 }                                                                                   │ 12 }                                                                                  

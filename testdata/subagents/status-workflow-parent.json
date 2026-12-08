@@ -1,0 +1,87 @@
+{
+  "runId": "045f3bb8-ea99-4c8d-989a-ea75f7ba4335",
+  "toolCallId": "call_2_0",
+  "sessionId": "/tmp/creampi-fixture/agent/sessions/--home-dev-.local-share-work-scratch-creampi-go-tests-creampi-h-3123111768-work--/2026-10-17T08-04-07-281Z_9291d146-2e7d-414e-beec-074692f3c11d.jsonl",
+  "completionOwnerId": "8992f536-6d54-4df2-b262-d189c0b4f91c",
+  "mode": "workflow",
+  "state": "running",
+  "startedAt": 1792224249544,
+  "lastUpdate": 1792224249617,
+  "cwd": "/tmp/creampi-fixture/work",
+  "sessionRoot": "/tmp/creampi-fixture/agent/sessions/--home-dev-.local-share-work-scratch-creampi-go-tests-creampi-h-3123111768-work--/2026-10-17T08-04-07-281Z_9291d146-2e7d-414e-beec-074692f3c11d",
+  "pid": 2979118,
+  "steps": [
+    {
+      "agent": "scout",
+      "sessionName": "scout: SLOW one",
+      "label": "a",
+      "workflowKey": "a",
+      "parentWorkflowRunId": "045f3bb8-ea99-4c8d-989a-ea75f7ba4335",
+      "status": "running",
+      "startedAt": 1792224249577,
+      "sessionFile": "/tmp/creampi-fixture/agent/sessions/--home-dev-.local-share-work-scratch-creampi-go-tests-creampi-h-3123111768-work--/2026-10-17T08-04-07-281Z_9291d146-2e7d-414e-beec-074692f3c11d/f7f9284a-224d-4b6e-b71e-e9d005799e6b/run-0/session.jsonl",
+      "async": true,
+      "runId": "3a5cdf12-5d20-49d3-ac77-56015bdb8469"
+    },
+    {
+      "agent": "reviewer",
+      "sessionName": "reviewer: SLOW two",
+      "label": "b",
+      "workflowKey": "b",
+      "parentWorkflowRunId": "045f3bb8-ea99-4c8d-989a-ea75f7ba4335",
+      "status": "running",
+      "startedAt": 1792224249607,
+      "sessionFile": "/tmp/creampi-fixture/agent/sessions/--home-dev-.local-share-work-scratch-creampi-go-tests-creampi-h-3123111768-work--/2026-10-17T08-04-07-281Z_9291d146-2e7d-414e-beec-074692f3c11d/34f2c08c-e883-4c78-a6db-af5f7914a447/run-0/session.jsonl",
+      "async": true,
+      "runId": "7f8364bc-71dd-46b9-b211-d5280bfa2069"
+    }
+  ],
+  "workflow": {
+    "trace": [
+      {
+        "operation": "run",
+        "key": "a",
+        "state": "started",
+        "agent": "scout"
+      },
+      {
+        "operation": "run",
+        "key": "b",
+        "state": "started",
+        "agent": "reviewer"
+      }
+    ],
+    "emits": [],
+    "console": [],
+    "args": {},
+    "argsDigest": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+  },
+  "workflowChildren": {
+    "version": 1,
+    "parentToolCallId": "call_2_0",
+    "workflowRunId": "045f3bb8-ea99-4c8d-989a-ea75f7ba4335",
+    "inventoryComplete": false,
+    "workflowState": "running",
+    "children": [
+      {
+        "childId": "a",
+        "state": "running",
+        "runId": "3a5cdf12-5d20-49d3-ac77-56015bdb8469",
+        "agent": "scout",
+        "sessionName": "scout: SLOW one"
+      },
+      {
+        "childId": "b",
+        "state": "running",
+        "runId": "7f8364bc-71dd-46b9-b211-d5280bfa2069",
+        "agent": "reviewer",
+        "sessionName": "reviewer: SLOW two"
+      }
+    ]
+  },
+  "runFanoutBudget": {
+    "used": 2,
+    "limit": 64,
+    "remaining": 62
+  }
+}

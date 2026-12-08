@@ -1,0 +1,8 @@
+Detached foreground task failed: **worker**
+
+Acceptance rejected: Required criterion 'criterion-1' was reported as not-satisfied.
+
+Output:
+# Report
+
+Session file: /home/user/.pi/agent/sessions/--home-user-project--/s1/run-0/session.jsonl

@@ -1,0 +1,40 @@
+  │ hi                                                                                   ╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱
+
+                                                                                         ████████████
+                                                                                          █ ██  ██ ▀    creampi
+                                                                                          ▀ ██  ██      default
+                          ╭──────────────────────────────────────────────────────────────────╮  ██      vdev
+                          │ INSERT  esc close                                                │  ██
+                          │                                                                  │
+                          │ tab          focus chat                                          │╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱
+                          │ alt+d        the keyboard to the details: the sidebar, or the p… │
+                          │ ctrl+r       search the prompts you typed before                 │ession
+                          │ alt+e        edit the prompt in your editor                      │
+                          │ ctrl+v       paste image                                         │
+                          │ ctrl+c       clear / quit (twice)                                │
+                          │ enter        send                                                │
+                          │ ctrl+j       newline                                             │
+                          │ ctrl+l       models                                              │
+                          │ ctrl+s       sessions                                            │
+                          │ ctrl+f       subagent fleet                                      │
+                          │ ctrl+b       sidebar / header                                    │
+                          │ alt+b        side question (btw)                                 │
+                          │ ctrl+o       attach to a shell session                           │
+                          │ alt+shift+p  spawn an agent                                      │
+                          │ ctrl+t       thinking                                            │
+                          │ ctrl+d       details (header layout)                             │
+                          │ alt+s        enter the secret the agent asked for                │
+                          │ esc          stop                                                │
+                          │                                                                  │
+                          │ everywhere                                                       │
+                          │ ctrl+p       commands                                            │
+                          │ ctrl+/       the keys of this place                              │
+                          │ f1           the keys of this place (the same as ctrl+/)         │
+                          │ f2           settings                                            │
+                          ╰──────────────────────────────────────────────────────────────────╯
+
+
+╭──────────────────────────────────────────────────────────────────────────────────────╮
+│ ❯                                                                                    │
+╰──────────────────────────────────────────────────────────────────────────────────────╯
+ INSERT                                                                                                            ?% 

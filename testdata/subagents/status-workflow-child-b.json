@@ -1,0 +1,109 @@
+{
+  "lifecycleArtifactVersion": 3,
+  "runId": "7f8364bc-71dd-46b9-b211-d5280bfa2069",
+  "sessionId": "/tmp/creampi-fixture/agent/sessions/--home-dev-.local-share-work-scratch-creampi-go-tests-creampi-h-3123111768-work--/2026-10-17T08-04-07-281Z_9291d146-2e7d-414e-beec-074692f3c11d.jsonl",
+  "completionOwnerId": "8992f536-6d54-4df2-b262-d189c0b4f91c",
+  "mode": "single",
+  "state": "running",
+  "steering": {
+    "requested": 0,
+    "scheduled": 0,
+    "pending": 0,
+    "delivered": 0,
+    "failed": 0,
+    "recovered": 0,
+    "recent": []
+  },
+  "lastActivityAt": 1792224250745,
+  "startedAt": 1792224250663,
+  "lastUpdate": 1792224250745,
+  "timeoutMs": 1800000,
+  "deadlineAt": 1792226049617,
+  "pid": 2979355,
+  "pidNamespaceScope": "pid:[4026531836]",
+  "cwd": "/tmp/creampi-fixture/work",
+  "currentStep": 0,
+  "chainStepCount": 1,
+  "parallelGroups": [],
+  "launchContractDigest": "80cea359681f05d3ae584c8e75bdd5033425795b90814161d5e0d64bfe77bd55",
+  "launchResolvedExtensions": {
+    "version": 1,
+    "source": "launch-resolved",
+    "disableAmbientExtensions": false,
+    "runtime": [
+      "sha256:ef1ab0e8a48bbcd9"
+    ],
+    "configured": [],
+    "required": [],
+    "effective": [
+      "sha256:ef1ab0e8a48bbcd9"
+    ],
+    "omitted": {
+      "runtime": 0,
+      "configured": 0,
+      "required": 0,
+      "effective": 0
+    }
+  },
+  "runFanoutBudget": {
+    "used": 2,
+    "limit": 64,
+    "remaining": 62
+  },
+  "parentWorkflowRunId": "045f3bb8-ea99-4c8d-989a-ea75f7ba4335",
+  "workflowKey": "b",
+  "processTerminal": {
+    "version": 1,
+    "state": "pending",
+    "runId": "7f8364bc-71dd-46b9-b211-d5280bfa2069",
+    "runnerProcessInstanceId": "c1e41b0a-421b-4d14-8a41-337b2da05fcd"
+  },
+  "steps": [
+    {
+      "agent": "reviewer",
+      "sessionName": "reviewer: SLOW two",
+      "description": "[prompt redacted]",
+      "context": "fresh",
+      "launchContractDigest": "80cea359681f05d3ae584c8e75bdd5033425795b90814161d5e0d64bfe77bd55",
+      "launchResolvedExtensions": {
+        "version": 1,
+        "source": "launch-resolved",
+        "disableAmbientExtensions": false,
+        "runtime": [
+          "sha256:ef1ab0e8a48bbcd9"
+        ],
+        "configured": [],
+        "required": [],
+        "effective": [
+          "sha256:ef1ab0e8a48bbcd9"
+        ],
+        "omitted": {
+          "runtime": 0,
+          "configured": 0,
+          "required": 0,
+          "effective": 0
+        }
+      },
+      "status": "running",
+      "sessionFile": "/tmp/creampi-fixture/agent/sessions/--home-dev-.local-share-work-scratch-creampi-go-tests-creampi-h-3123111768-work--/2026-10-17T08-04-07-281Z_9291d146-2e7d-414e-beec-074692f3c11d/34f2c08c-e883-4c78-a6db-af5f7914a447/run-0/session.jsonl",
+      "transcriptPath": "/tmp/creampi-fixture/agent/sessions/--home-dev-.local-share-work-scratch-creampi-go-tests-creampi-h-3123111768-work--/subagent-artifacts/7f8364bc-71dd-46b9-b211-d5280bfa2069_reviewer_transcript.jsonl",
+      "skills": [],
+      "model": "fake/fake-1:high",
+      "contextLimit": 200000,
+      "thinking": "high",
+      "recentTools": [],
+      "recentOutput": [],
+      "processTerminal": {
+        "version": 1,
+        "state": "pending",
+        "runId": "7f8364bc-71dd-46b9-b211-d5280bfa2069",
+        "runnerProcessInstanceId": "c1e41b0a-421b-4d14-8a41-337b2da05fcd"
+      },
+      "startedAt": 1792224250666,
+      "lastActivityAt": 1792224250745
+    }
+  ],
+  "artifactsDir": "/tmp/creampi-fixture/agent/sessions/--home-dev-.local-share-work-scratch-creampi-go-tests-creampi-h-3123111768-work--/subagent-artifacts",
+  "sessionDir": "/tmp/creampi-fixture/agent/sessions/--home-dev-.local-share-work-scratch-creampi-go-tests-creampi-h-3123111768-work--/2026-10-17T08-04-07-281Z_9291d146-2e7d-414e-beec-074692f3c11d/34f2c08c-e883-4c78-a6db-af5f7914a447/async-7f8364bc-71dd-46b9-b211-d5280bfa2069",
+  "outputFile": "/home/user/.local/share/work-scratch/creampi/go-tests/creampi-h-3123111768/pi-subagents-uid-1000/async-subagent-runs/7f8364bc-71dd-46b9-b211-d5280bfa2069/output-0.log"
+}
