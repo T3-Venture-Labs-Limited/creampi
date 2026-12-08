@@ -22,6 +22,7 @@
   <img alt="Needs Pi 1.4 or newer" src="https://img.shields.io/badge/pi-1.4%2B-65C4C8?style=flat-square&labelColor=16161E">
   <img alt="Go 1.27" src="https://img.shields.io/badge/go-1.27-FFE3C4?style=flat-square&labelColor=16161E">
   <img alt="Version 0.1.0-dev" src="https://img.shields.io/badge/version-0.1.0--dev-FFF5EA?style=flat-square&labelColor=16161E">
+  <a href="LICENSE"><img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-65C4C8?style=flat-square&labelColor=16161E"></a>
 </p>
 
 ---
@@ -257,6 +258,6 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md). In short: `mise exec -- make check` bef
 creampi is at version `0.1.0-dev` and in daily use by its authors. Plain Pi stays the default; creampi is opt-in
 through the `creampi` command.
 
-No licence file has been added yet, so all rights are reserved by the authors: ask before reusing the code. Third-party
-libraries and their licences are listed in [`THIRD_PARTY.md`](THIRD_PARTY.md). Crush was studied for design ideas only
-and none of its code is used.
+creampi is released under the [MIT licence](LICENSE), copyright T3 Venture Labs Limited. Third-party libraries and
+their licences are listed in [`THIRD_PARTY.md`](THIRD_PARTY.md). Crush was studied for design ideas only and none of
+its code is used.

@@ -12,6 +12,8 @@ developer. A git hook refuses a push that does not (`make hooks` installs it). S
 ### Added
 - **The first public release of creampi** (0.1.0-dev), a terminal UI for the Pi coding agent. It was developed in
   private until now; this summary describes what it does today.
+- **creampi is MIT licensed.** A `LICENSE` file (copyright T3 Venture Labs Limited) is in the repository and in every
+  release archive; before this, no licence was given.
 
 **Chat**
 
