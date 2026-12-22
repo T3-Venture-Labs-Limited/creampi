@@ -3,6 +3,7 @@ package app
 import (
 	"bytes"
 	"encoding/json"
+	"path/filepath"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -114,7 +115,7 @@ func (m *Model) shellChanged(msg shellChangesMsg) tea.Cmd {
 	}
 	var files []chat.EditedFile
 	for _, c := range msg.changes {
-		f := chat.EditedFile{Path: c.Path, New: c.Created, Deleted: c.Deleted}
+		f := chat.EditedFile{Path: m.asOpened(c.Path), New: c.Created, Deleted: c.Deleted}
 		if c.Opaque {
 			f.Note = "binary or large"
 		} else {
@@ -131,6 +132,19 @@ func (m *Model) shellChanged(msg shellChangesMsg) tea.Cmd {
 		m.foldTurns()
 	}
 	return nil
+}
+
+// asOpened is a path with links resolved, as the working folder is written: started in a folder reached through a link, the
+// agent's own edits name files by the link, and one file must have one name.
+func (m *Model) asOpened(p string) string {
+	real, err := filepath.EvalSymlinks(m.cwd)
+	if err != nil || real == m.cwd {
+		return p
+	}
+	if rel, err := filepath.Rel(real, p); err == nil && filepath.IsLocal(rel) {
+		return filepath.Join(m.cwd, rel)
+	}
+	return p
 }
 
 // keepShellFiles gives rows made from the session file the changes seen when their calls ran. The file does not hold them,

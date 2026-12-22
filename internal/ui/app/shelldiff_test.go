@@ -10,6 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/snapshot"
+	"github.com/T3-Venture-Labs-Limited/creampi/internal/ui/chat"
 )
 
 func snapRepo(t *testing.T) string {
@@ -83,4 +84,32 @@ func TestTheDiffOfAShellCommandShowsInTheChat(t *testing.T) {
 		t.Fatalf("%+v", m.shellFiles["b3"])
 	}
 	_ = os.Remove(filepath.Join(other, "new.txt"))
+}
+
+func TestAFolderReachedThroughALinkHasOneNamePerFile(t *testing.T) {
+	dir := snapRepo(t)
+	link := filepath.Join(t.TempDir(), "link")
+	if err := os.Symlink(dir, link); err != nil {
+		t.Skip(err)
+	}
+	m := newModel(&fakeBackend{})
+	m.SetCwd(link)
+	m.SetSnapshots(snapshot.New())
+	m.Resize(120, 60)
+	m.Update(userStart(1000, "go"))
+	m.Update(ev("agent_start", `{}`))
+	<-m.snap.Watch()
+	m.Update(ev("tool_execution_start", `{"toolCallId":"e","toolName":"edit","args":{"path":"a.txt"}}`))
+	sh(t, dir, "echo two > a.txt")
+	pump(m, ev("tool_execution_end", `{"toolCallId":"e","toolName":"edit","result":{"content":[],"details":{"diff":"-1 one\n+1 two"}}}`))
+	m.Update(ev("tool_execution_start", `{"toolCallId":"b","toolName":"bash","args":{"command":"echo three >> a.txt"}}`))
+	<-m.snap.Watch()
+	sh(t, dir, "echo three >> a.txt")
+	pump(m, ev("tool_execution_end", `{"toolCallId":"b","toolName":"bash","result":{"content":[]}}`))
+	if got := m.shellFiles["b"]; len(got) != 1 || got[0].Path != filepath.Join(link, "a.txt") {
+		t.Fatalf("%+v", got)
+	}
+	if got := chat.LastTurnEdits(m.list.Items()); len(got) != 1 {
+		t.Fatalf("one file, listed %d times: %+v", len(got), got)
+	}
 }

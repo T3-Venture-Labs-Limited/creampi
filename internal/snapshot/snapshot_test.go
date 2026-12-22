@@ -115,7 +115,10 @@ func TestAFolderOutsideARepositoryAndOneThatGoesAway(t *testing.T) {
 }
 
 func TestARepositoryWithoutACommit(t *testing.T) {
-	dir := t.TempDir()
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
 	f := fixture{t, dir, New()}
 	f.sh("git init -q")
 	if got := f.after("echo a > a.txt"); got != "a.txt >a/ created" {
