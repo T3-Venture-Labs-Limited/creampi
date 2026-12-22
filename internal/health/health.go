@@ -136,9 +136,6 @@ func FromDoctor(fs []DoctorFinding) []Finding {
 		case f.Name == "settings":
 			out = append(out, Finding{ID: "doctor.settings", Area: "Setup", State: st, Found: "settings.json: " + f.Text,
 				Why: "a settings file that does not parse is ignored by Pi, and creampi cannot change it", Fix: "fix the JSON by hand, then reload", Go: Go{"settings", "session"}})
-		case f.Name == "extension" && strings.Contains(f.Text, "differs from this build"):
-			out = append(out, Finding{ID: "doctor.extension", Area: "Setup", State: st, Found: "the installed companion extension is not this build's",
-				Why: "creampi's features that need the extension may behave as an older version", Fix: "run `creampi install`", Go: Go{"copy", "creampi install"}})
 		case f.Name == "config":
 			out = append(out, Finding{ID: "doctor.config", Area: "Setup", State: st, Found: f.Text,
 				Why: "creampi cannot read its own settings, so it uses the defaults", Fix: "fix the JSON in creampi's config file"})

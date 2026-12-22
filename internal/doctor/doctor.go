@@ -44,13 +44,12 @@ type Env struct {
 	EvalLinks func(string) (string, error)
 	Home      string
 	AgentDir  string
-	Bridge    []byte // the extension compiled into this binary
 	Version   string
 	GOOS      string // "" behaves as Linux
 }
 
 // System is the real environment.
-func System(bridge []byte, version string) Env {
+func System(version string) Env {
 	home, _ := os.UserHomeDir()
 	agent := os.Getenv("PI_CODING_AGENT_DIR")
 	if agent == "" {
@@ -58,7 +57,7 @@ func System(bridge []byte, version string) Env {
 	}
 	return Env{
 		Getenv: os.Getenv, LookPath: lookPath, ReadFile: os.ReadFile, Stat: os.Stat,
-		EvalLinks: filepath.EvalSymlinks, Home: home, AgentDir: agent, Bridge: bridge, Version: version,
+		EvalLinks: filepath.EvalSymlinks, Home: home, AgentDir: agent, Version: version,
 		GOOS: runtime.GOOS,
 	}
 }
@@ -118,16 +117,6 @@ func Run(e Env) []Finding {
 		}
 	}
 
-	// the extension
-	installed := filepath.Join(e.Home, ".local", "share", "creampi", "creampi-bridge.ts")
-	switch b, err := e.ReadFile(installed); {
-	case err != nil:
-		add(Warn, "extension", "not installed (run `creampi install`); creampi uses its built-in copy")
-	case !bytes.Equal(b, e.Bridge):
-		add(Warn, "extension", "%s differs from this build (run `creampi install`)", installed)
-	default:
-		add(OK, "extension", "%s matches this build", installed)
-	}
 	glyphs := "powerline"
 	if b, err := e.ReadFile(filepath.Join(e.Home, ".config", "creampi", "config.json")); err == nil {
 		if !json.Valid(b) {

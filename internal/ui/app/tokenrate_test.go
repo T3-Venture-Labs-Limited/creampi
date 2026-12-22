@@ -91,3 +91,17 @@ func TestHiddenReasoningDoesNotTeachAWrongTokenSize(t *testing.T) {
 		t.Fatalf("characters per token: %v", r.perToken)
 	}
 }
+
+func TestAnOpeningCountOfAFewTokensIsNotARate(t *testing.T) {
+	var r tokenRateState
+	at := time.Date(2026, 12, 22, 12, 0, 0, 0, time.UTC)
+	r.beginRun(at)
+	r.update(at.Add(600*time.Millisecond), 0, 4) // Anthropic's first event, while the model reasons unseen
+	if r.has {
+		t.Fatalf("%.1f tok/s from a placeholder", r.tps)
+	}
+	r.update(at.Add(time.Second), 0, 200) // a provider that does count
+	if !r.has || r.guess || r.tps != 200 {
+		t.Fatalf("%+v", r)
+	}
+}

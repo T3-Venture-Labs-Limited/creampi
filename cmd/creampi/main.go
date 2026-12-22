@@ -155,7 +155,8 @@ func run() error {
 	cfg := config.Load(config.Path())
 	bridgeArgs := []string{}
 	env := pi.ChildEnv(os.Environ())
-	srv, bridgeFile := startBridge(state, dlog)
+	store := pack.DefaultStore(home, os.Getenv)
+	srv, bridgeFile := startBridge(state, store, dlog)
 	if srv != nil {
 		defer srv.Close()
 		bridgeArgs = append(bridgeArgs, "-e", bridgeFile) // first, so the other extensions start from what it set
@@ -258,7 +259,6 @@ func run() error {
 	m.SetStarting(target.File != "" || target.Fork != "", send)
 	// The window opens now and Pi starts behind it: loading its extensions takes a second or more, and longer on a busy machine.
 	ctx, stopStart := context.WithCancel(context.Background())
-	store := pack.DefaultStore(home, os.Getenv)
 	var plan piPlan
 	pip.start(ctx, func(ctx context.Context) (proc.Spec, error) {
 		workDir := cwd
@@ -357,7 +357,7 @@ func memoryLoaded(cfg config.File, agentDir string) bool {
 
 // startBridge opens the companion socket and writes the extension file. Any
 // failure means "no bridge": creampi still works, minus bridge features.
-func startBridge(state string, log *debuglog.Log) (*bridge.Server, string) {
+func startBridge(state string, store pack.Store, log *debuglog.Log) (*bridge.Server, string) {
 	runDir := filepath.Join(state, "run")
 	if x := os.Getenv("XDG_RUNTIME_DIR"); x != "" {
 		runDir = filepath.Join(x, "creampi")
@@ -367,29 +367,13 @@ func startBridge(state string, log *debuglog.Log) (*bridge.Server, string) {
 		note(log, "bridge disabled: "+err.Error())
 		return nil, ""
 	}
-	file := installedBridge()
-	if file == "" {
-		file = filepath.Join(state, "creampi-bridge.ts")
-		if err := os.WriteFile(file, extension.Bridge, 0o600); err != nil {
-			note(log, "bridge disabled: "+err.Error())
-			srv.Close()
-			return nil, ""
-		}
+	file, err := store.Companion(extension.Bridge)
+	if err != nil {
+		note(log, "bridge disabled: "+err.Error())
+		srv.Close()
+		return nil, ""
 	}
 	return srv, file
-}
-
-// installedBridge is the copy `creampi install` puts under ~/.local/share/creampi.
-func installedBridge() string {
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return ""
-	}
-	p := filepath.Join(home, ".local", "share", "creampi", "creampi-bridge.ts")
-	if _, err := os.Stat(p); err != nil {
-		return ""
-	}
-	return p
 }
 
 // bridgeReady waits a little for the extension's hello after Pi starts. If it
@@ -422,8 +406,7 @@ func note(log *debuglog.Log, msg string) {
 	}
 }
 
-// runInstall copies this binary to ~/.local/bin and the extension to
-// ~/.local/share/creampi. It never edits Pi's settings.
+// runInstall copies this binary to ~/.local/bin and downloads creampi's Pi and extensions. It never edits Pi's settings.
 func runInstall() error {
 	exe, err := os.Executable()
 	if err != nil {
@@ -433,7 +416,7 @@ func runInstall() error {
 	if err != nil {
 		return err
 	}
-	res, err := install.Run(install.Defaults(home, exe, extension.Bridge, os.Getenv("PATH")))
+	res, err := install.Run(install.Defaults(home, exe, os.Getenv("PATH")))
 	fmt.Print(res.Report())
 	if err != nil || !config.Load(config.Path()).Extensions.Own() {
 		return err
@@ -463,7 +446,7 @@ func runDoctor(args []string) error {
 	if err := dfs.Parse(args); err != nil {
 		return err
 	}
-	sys := doctor.System(extension.Bridge, version)
+	sys := doctor.System(version)
 	cfg, store := config.Load(config.Path()), pack.DefaultStore(sys.Home, os.Getenv)
 	if cfg.Extensions.Own() {
 		sys.OwnPi = pack.PiVersion

@@ -37,6 +37,10 @@ developer. A git hook refuses a push that does not (`make hooks` installs it). S
   The levels now differ and can be read in every theme.
 - **Slow starts from pi-lens.** It looked on disk for every project it knew at each start, with Pi standing still, which took a second or
   two when one of them was on a network drive. creampi gives it a folder per project.
+- **Subagents that run in the foreground** (`async: false`) failed with "Cannot find package '@earendil-works/pi-coding-agent'" on the
+  standalone Pi program. They work with creampi's own set.
+- A creampi that was built but not installed loaded the companion extension of the installed one. Each build now loads its own.
+- A subagent call that failed no longer says it is waiting for the subagent.
 - `/btw` answered by a separate Pi (when the companion extension is not connected) could read the secrets file. It is refused now.
 
 ### Added in the first release

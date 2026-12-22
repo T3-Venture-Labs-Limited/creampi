@@ -179,7 +179,7 @@ func TestContextWithAnOlderCompanionSaysToUpdateIt(t *testing.T) {
 	r := newCtxRig(t)
 	r.be.ctxSupport = ContextOldBridge
 	out := r.open(t)
-	if !strings.Contains(out, "older than this creampi") || !strings.Contains(out, "creampi install") {
+	if !strings.Contains(out, "older than this creampi") || !strings.Contains(out, "quit creampi and start it again") {
 		t.Errorf("the notice:\n%s", out)
 	}
 }

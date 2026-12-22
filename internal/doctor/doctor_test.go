@@ -29,7 +29,7 @@ func env(files fsys, tools map[string]string, vars map[string]string) Env {
 		ReadFile:  files.read,
 		Stat:      func(p string) (os.FileInfo, error) { return os.Stat(os.TempDir()) },
 		EvalLinks: func(p string) (string, error) { return p, nil },
-		Home:      "/home/u", AgentDir: "/home/u/.pi/agent", Bridge: []byte("bridge"), Version: "0.1.0-test",
+		Home:      "/home/u", AgentDir: "/home/u/.pi/agent", Version: "0.1.0-test",
 	}
 }
 
@@ -44,9 +44,8 @@ func find(fs []Finding, name string) (Finding, bool) {
 
 func TestHealthySetup(t *testing.T) {
 	fs := fsys{
-		"/opt/pi/package.json":                           `{"name":"pi","version":"1.4.0"}`,
-		"/home/u/.pi/agent/settings.json":                `{"packages":["npm:pi-memory"]}`,
-		"/home/u/.local/share/creampi/creampi-bridge.ts": "bridge",
+		"/opt/pi/package.json":            `{"name":"pi","version":"1.4.0"}`,
+		"/home/u/.pi/agent/settings.json": `{"packages":["npm:pi-memory"]}`,
 	}
 	tools := map[string]string{"pi": "/opt/pi/pi", "wl-copy": "/x", "wl-paste": "/x", "xdg-open": "/x", "git": "/x", "notify-send": "/x", "xclip": "/x"}
 	out := Run(env(fs, tools, map[string]string{"TERM": "xterm-ghostty", "COLORTERM": "truecolor"}))
@@ -63,11 +62,10 @@ func TestHealthySetup(t *testing.T) {
 
 func TestProblemsAreNamed(t *testing.T) {
 	out := Run(env(fsys{
-		"/home/u/.pi/agent/settings.json":                `{broken`,
-		"/home/u/.local/share/creampi/creampi-bridge.ts": "an older bridge",
-		"/opt/pi/package.json":                           `{"version":"1.3.0"}`,
+		"/home/u/.pi/agent/settings.json": `{broken`,
+		"/opt/pi/package.json":            `{"version":"1.3.0"}`,
 	}, map[string]string{"pi": "/opt/pi/pi"}, map[string]string{"TERM": "dumb"}))
-	for name, want := range map[string]Level{"settings": Fail, "extension": Warn, "pi": Warn, "terminal": Fail, "wl-copy": Warn} {
+	for name, want := range map[string]Level{"settings": Fail, "pi": Warn, "terminal": Fail, "wl-copy": Warn} {
 		f, ok := find(out, name)
 		if !ok || f.Level != want {
 			t.Errorf("%s: %+v ok=%v", name, f, ok)

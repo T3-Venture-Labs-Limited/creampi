@@ -62,9 +62,8 @@ scripts/try.sh --reset      # the same from a fresh profile
 ```
 
 It leaves your Pi profile, sessions and installed creampi alone. (It runs your real `pi` binary, so do not confirm `/update pi`
-in it.) A new build run from `bin/creampi` against your real profile uses the companion extension that `creampi install` put
-in `~/.local/share/creampi/`, not the one built into the new binary: after a change to `extension/creampi-bridge.ts`, run
-`scripts/install.sh` first or the new companion features (the creampi skill, `/context`) will not be there.
+in it.) `bin/creampi` always loads the companion
+extension built into it, so a change to `extension/creampi-bridge.ts` only needs a build.
 
 The pieces `try.sh` uses, one by one:
 

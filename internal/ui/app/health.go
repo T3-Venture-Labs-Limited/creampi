@@ -12,10 +12,10 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/T3-Venture-Labs-Limited/creampi/extension"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/doctor"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/health"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/mcp"
+	"github.com/T3-Venture-Labs-Limited/creampi/internal/pack"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/packages"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/settings"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/ui/chat"
@@ -128,8 +128,12 @@ func (m *Model) runDoctor(agentDir string) func() []doctor.Finding {
 	if m.healthDoctor != nil {
 		return func() []doctor.Finding { return m.healthDoctor(agentDir) }
 	}
+	own := m.ownExts != nil
 	return func() []doctor.Finding {
-		env := doctor.System(extension.Bridge, Version)
+		env := doctor.System(Version)
+		if own {
+			env.OwnPi = pack.PiVersion // the one on PATH does not run here, and need not exist
+		}
 		if agentDir != "" {
 			env.AgentDir = agentDir
 		}

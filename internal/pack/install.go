@@ -192,12 +192,43 @@ func (s Store) writeOwn(root string) error {
 		if err != nil {
 			return err
 		}
-		to := filepath.Join(root, filepath.FromSlash(strings.TrimPrefix(p, "files/")))
+		name := strings.TrimPrefix(p, "files/")
+		if rest, ok := strings.CutPrefix(name, "pi-sdk/"); ok { // where pi-subagents finds it
+			name = "node_modules/@earendil-works/pi-coding-agent/" + rest
+			b = bytes.ReplaceAll(b, []byte("PI_VERSION"), []byte(PiVersion))
+		}
+		to := filepath.Join(root, filepath.FromSlash(name))
 		if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil {
 			return err
 		}
 		return os.WriteFile(to, b, 0o644)
 	})
+}
+
+// Companion writes creampi's companion extension and gives its path. Each text has a folder of its own, so windows of two
+// versions of creampi that are open together each keep the one they were built with, also after a reload.
+func (s Store) Companion(text []byte) (string, error) {
+	file := filepath.Join(s.Dir, "companion", hash8(string(text)), "creampi-bridge.ts")
+	if have, err := os.ReadFile(file); err == nil && bytes.Equal(have, text) {
+		_ = os.Chtimes(filepath.Dir(file), time.Now(), time.Now()) // in use: Prune leaves it
+		return file, nil
+	}
+	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+		return "", err
+	}
+	tmp, err := os.CreateTemp(filepath.Dir(file), ".companion-*")
+	if err != nil {
+		return "", err
+	}
+	defer os.Remove(tmp.Name())
+	_, err = tmp.Write(text)
+	if cerr := tmp.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
+		return "", err
+	}
+	return file, os.Rename(tmp.Name(), file)
 }
 
 // whole fills a folder beside dir and moves it into place when it is complete. When another creampi was faster its folder
@@ -349,6 +380,7 @@ func (s Store) Prune() {
 	}
 	old(filepath.Join(s.Dir, "pack"), filepath.Base(s.ExtDir()), keepOld)
 	old(filepath.Join(s.Dir, "pi"), PiVersion, keepOld)
+	old(filepath.Join(s.Dir, "companion"), "", keepOld)
 	old(filepath.Join(s.Dir, "lens"), "", keepLens)
 }
 

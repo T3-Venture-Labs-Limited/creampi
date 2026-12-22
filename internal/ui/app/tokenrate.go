@@ -19,6 +19,7 @@ const (
 	learnChars       = 200 // a shorter reply says little about the characters in a token
 	minCharsPerToken = 1.5
 	maxCharsPerToken = 8
+	placeholderMax   = 16 // an opening count below this is a placeholder
 )
 
 // tokenRateState is the rate and what it is worked out from. It counts only the time the model spends writing replies,
@@ -31,6 +32,7 @@ type tokenRateState struct {
 
 	start    time.Time // when the reply being written began
 	reported int       // the provider's count for it so far
+	opening  int       // the first count it gave: a handful of tokens that say nothing until the count grows
 	chars    int       // the characters of it that arrived
 
 	runOut int // the finished replies of this run: their tokens and the time they took
@@ -44,7 +46,9 @@ func (r *tokenRateState) beginRun(now time.Time) {
 	r.beginReply(now)
 }
 
-func (r *tokenRateState) beginReply(now time.Time) { r.start, r.reported, r.chars = now, 0, 0 }
+func (r *tokenRateState) beginReply(now time.Time) {
+	r.start, r.reported, r.opening, r.chars = now, 0, 0, 0
+}
 
 // tokens is the size of the reply being written, and whether that is an estimate.
 func (r *tokenRateState) tokens() (float64, bool) {
@@ -53,7 +57,7 @@ func (r *tokenRateState) tokens() (float64, bool) {
 		per = charsPerToken
 	}
 	est := float64(r.chars) / per
-	if est > float64(r.reported) {
+	if est > float64(r.reported) || (r.reported == r.opening && r.reported < placeholderMax) {
 		return est, true
 	}
 	return float64(r.reported), false
@@ -63,11 +67,14 @@ func (r *tokenRateState) tokens() (float64, bool) {
 func (r *tokenRateState) update(now time.Time, chars, reported int) {
 	r.chars += chars
 	r.reported = max(r.reported, reported)
+	if r.opening == 0 {
+		r.opening = reported
+	}
 	if r.start.IsZero() {
 		r.start = now
 	}
 	n, guess := r.tokens()
-	if el := now.Sub(r.start); el >= minRateTime && n >= 1 && (r.chars > 0 || r.reported > 1) {
+	if el := now.Sub(r.start); el >= minRateTime && n >= 1 {
 		r.tps, r.has, r.live, r.guess = n/el.Seconds(), true, true, guess
 	}
 }

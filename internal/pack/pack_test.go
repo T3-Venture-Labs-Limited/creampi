@@ -123,6 +123,9 @@ func TestAnInterruptedInstallIsStartedAgain(t *testing.T) {
 	if err := s.whole(dir, func(tmp string) error { return s.writeOwn(tmp) }); err != nil {
 		t.Fatal(err)
 	}
+	if b, _ := os.ReadFile(filepath.Join(dir, "node_modules/@earendil-works/pi-coding-agent/package.json")); !strings.Contains(string(b), `"version": "`+PiVersion+`"`) {
+		t.Fatalf("the stand-in for Pi's package: %s", b)
+	}
 	if !exists(filepath.Join(dir, doneFile)) || !exists(filepath.Join(dir, "tracing", "src", "index.ts")) || exists(filepath.Join(dir, "pack.json")) {
 		t.Fatal("the folder is not whole")
 	}
@@ -172,7 +175,7 @@ func TestSubagentsGetTheSearchToolsUnlessTheUserHasAPolicy(t *testing.T) {
 		t.Fatalf("%s", got)
 	}
 	for name, s := range map[string]string{"a list": `{"subagents":{"defaultExtensions":[]}}`, "packages": `{"packages":["npm:x"]}`} {
-		if got := env(s, Choice{}); strings.Contains(got, "CREAMPI_CHILD") {
+		if got := env(s, Choice{}); strings.Contains(got, "CREAMPI_CHILD") || !strings.Contains(got, "CREAMPI_SUBAGENTS_DIR=") {
 			t.Errorf("%s: %s", name, got)
 		}
 	}
@@ -186,6 +189,24 @@ func TestPiLensDataIsKeptPerProject(t *testing.T) {
 	a, b := s.lensData("/work/a"), s.lensData("/work-a")
 	if a == b || filepath.Dir(a) != "/data/lens" || a != s.lensData("/work/a") {
 		t.Fatalf("%s %s", a, b)
+	}
+}
+
+func TestEachVersionOfTheCompanionHasItsOwnFile(t *testing.T) {
+	s := Store{Dir: t.TempDir()}
+	a, err := s.Companion([]byte("// one"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := s.Companion([]byte("// two"))
+	if err != nil || a == b {
+		t.Fatalf("%s %s %v", a, b, err)
+	}
+	if again, _ := s.Companion([]byte("// one")); again != a {
+		t.Fatalf("%s, then %s", a, again)
+	}
+	if got, _ := os.ReadFile(a); string(got) != "// one" {
+		t.Fatalf("%q", got)
 	}
 }
 

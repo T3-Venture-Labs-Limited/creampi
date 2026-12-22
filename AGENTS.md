@@ -18,7 +18,7 @@ mise exec -- make install # copy bin/creampi to ~/.local/bin/creampi
 scripts/install.sh        # what a user runs: build (or download), install, doctor
 ```
 
-`bin/creampi install` is the application installer documented in the README. It installs the binary and embedded extension under the user's creampi locations and downloads the pinned Pi and extensions there (`internal/pack`), without changing Pi settings or sessions. `creampi doctor` is a static environment check and does not start Pi. `creampi extensions` lists the set, switches items and adds the user's own paths, all in creampi's `config.json`.
+`bin/creampi install` is the application installer documented in the README. It installs the binary and downloads the pinned Pi and extensions (`internal/pack`), without changing Pi settings or sessions. `creampi doctor` is a static environment check and does not start Pi. `creampi extensions` lists the set, switches items and adds the user's own paths, all in creampi's `config.json`.
 
 For a manual, isolated UI check, build first and use:
 

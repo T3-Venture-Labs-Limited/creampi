@@ -73,13 +73,14 @@ a slow drive. A project you have not opened for sixty days is forgotten.
 creampi ships one small extension of its own, `creampi-bridge.ts`, embedded in the binary. It gives creampi a private
 channel to Pi (for sign-in, the settings window, a few panels, and the session titles and `/btw` side questions, which
 it answers with the running Pi's providers and sign-ins) and is loaded **only** when creampi starts Pi, with
-`-e`; it is never added to your settings, so plain `pi` never shows a `creampi-*` command. `creampi install` copies it
-to `~/.local/share/creampi/`, and `creampi doctor` says whether that copy matches the binary.
+`-e`; it is never added to your settings, so plain `pi` never shows a `creampi-*` command. Each build writes its own copy
+under `~/.local/share/creampi/companion/`.
 
 ## For maintainers: changing the set
 
 - **A version:** change it in `internal/pack/files/pack.json`, run `mise exec -- make pack-lock`, then
-  `CREAMPI_TEST_DOWNLOAD=/tmp/set mise exec -- go test ./internal/pack -run RealInstall` and try it with
+  `CREAMPI_TEST_DOWNLOAD=/tmp/set mise exec -- go test ./internal/pack -run Real` (downloads the set and
+  starts Pi with it) and try it with
   `LIVE_PACK=1 scripts/live-env.sh run`.
 - **An extension:** also add it to `Items()` in `internal/pack/pack.go`: a short name, what it adds, whether it is on, and which of
   its files, skills and prompts load. Name only the parts creampi wants: every skill costs context in every request.

@@ -38,7 +38,7 @@ func reportRig(t *testing.T) (sys doctor.Env) {
 	if err := os.WriteFile(filepath.Join(state, "debug.log"), []byte(log), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	return doctor.System(nil, "test") // reads HOME and PI_CODING_AGENT_DIR set above
+	return doctor.System("test") // reads HOME and PI_CODING_AGENT_DIR set above
 }
 
 func manyLines(n int) []string {

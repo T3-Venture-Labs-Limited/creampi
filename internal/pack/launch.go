@@ -83,12 +83,14 @@ func (s Store) Launch(c Choice, tracing bool, agentDir, cwd, home string) Launch
 		}
 		add("-e", p)
 	}
-	// Subagents load the extensions of Pi's settings. For someone whose settings name none, they would have no web or file
-	// search: the companion registers these with pi-subagents. A policy of the user's own is left alone.
-	if len(child) > 0 && c.Active(mustFind("subagents"), tracing) {
-		b, _ := json.Marshal(child)
-		l.Env = append(l.Env, "CREAMPI_CHILD_EXTENSIONS="+string(b),
-			"CREAMPI_SUBAGENTS_DIR="+s.Root(mustFind("subagents")))
+	if c.Active(mustFind("subagents"), tracing) {
+		l.Env = append(l.Env, "CREAMPI_SUBAGENTS_DIR="+s.Root(mustFind("subagents")))
+		// Subagents load the extensions of Pi's settings. For someone whose settings name none, they would have no web or
+		// file search: the companion registers these with pi-subagents. A policy of the user's own is left alone.
+		if len(child) > 0 {
+			b, _ := json.Marshal(child)
+			l.Env = append(l.Env, "CREAMPI_CHILD_EXTENSIONS="+string(b))
+		}
 	}
 	l.Env = append(l.Env, "PILENS_DATA_DIR="+s.lensData(cwd))
 	return l

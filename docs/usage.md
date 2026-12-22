@@ -547,7 +547,7 @@ the command. An area with nothing found is listed as fine in one line, so you ca
 
 | Area | What is looked at |
 |---|---|
-| Setup | what `creampi doctor` finds: Pi missing or too old, a `settings.json` that is not valid JSON, an installed companion extension that is not this build's; a package given as a local path whose folder does not exist (Pi skips it silently) |
+| Setup | what `creampi doctor` finds: Pi missing or too old, a `settings.json` that is not valid JSON; a package given as a local path whose folder does not exist (Pi skips it silently) |
 | Extensions | extensions that failed to load; what extensions said when Pi started (a warning or an error, and known notices such as pi-memory's "memory_search requires qmd"); the tracing plugin when it says `langfuse: off (no keys)` (Enter opens the secrets window); when `subagents.defaultExtensions` sets the children's extensions, a package of the main session whose name says it provides a login (`auth`, `login`) that the children will not load (an agent with its own `extensions` list is not checked) |
 | Skills | two skills with one name (and which Pi loaded), a skill the settings switch on that Pi did not load, a description that is missing or over 1,024 characters |
 | MCP servers | servers that are on and have none of their tools connected, ones that failed when you checked them, ones configured wrongly |

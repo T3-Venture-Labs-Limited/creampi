@@ -19,21 +19,16 @@ func TestDoctorFindingsKeepTheProfilesProblemsAndLeaveTheMachinesOut(t *testing.
 		{2, "pi", "not found on PATH: creampi needs Pi to run"},
 		{1, "settings", "no settings.json"},
 		{2, "settings", "settings.json is not valid JSON"},
-		{1, "extension", "not installed (run `creampi install`); creampi uses its built-in copy"},
-		{1, "extension", "/x/creampi-bridge.ts differs from this build (run `creampi install`)"},
 		{1, "wl-copy", "not found (copy)"},
 		{1, "terminal", "TERM=xterm without truecolor"},
 		{2, "config", "~/.config/creampi/config.json is not valid JSON"},
 	})
-	want := "doctor.pi,doctor.settings,doctor.settings,doctor.extension,doctor.config"
+	want := "doctor.pi,doctor.settings,doctor.settings,doctor.config"
 	if got := ids(fs); got != want {
 		t.Fatalf("%s, want %s", got, want)
 	}
 	if fs[0].State != Broken || fs[1].State != Attention || fs[2].State != Broken {
 		t.Errorf("states %v %v %v", fs[0].State, fs[1].State, fs[2].State)
-	}
-	if fs[3].Go.Kind != "copy" || fs[3].Go.Arg != "creampi install" {
-		t.Errorf("a mismatched companion is fixed by a command that can be copied: %+v", fs[3].Go)
 	}
 	for _, f := range fs {
 		if f.Why == "" || f.Fix == "" || f.Area != "Setup" {

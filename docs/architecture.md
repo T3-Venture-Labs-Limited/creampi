@@ -23,7 +23,7 @@ runs as a child process in RPC mode, and everything crosses a process boundary a
 | `cmd/creampi` | The composition root: resolves the session, takes its lock, starts the bridge, opens the Bubble Tea program, starts Pi behind it (`piprocess.go`, `launch.go`) and forwards process, bridge, shell and crash events into the app |
 | `internal/rpc` | Starts Pi and talks to it. Frames stdout JSON, correlates responses to requests, forwards queued events, keeps a bounded tail of stderr and owns shutdown |
 | `internal/proc` | The life of one Pi child: tracks the active session and working folder, waits for `get_state` on start, restarts for a new session or fork, reports unexpected exits |
-| `internal/bridge` and `extension/` | The Go end of an optional Unix-socket protocol, and `creampi-bridge.ts`, the extension that speaks it. The extension is embedded in the binary and installed by `creampi install` |
+| `internal/bridge` and `extension/` | The Go end of an optional Unix-socket protocol, and `creampi-bridge.ts`, the extension that speaks it. The extension is embedded in the binary, and each build writes and loads its own copy (`pack.Store.Companion`) |
 | `internal/ui/app` | The Bubble Tea model and its `Backend` boundary. `RunnerBackend` adapts the runner, locks and bridge; tests use a fake backend |
 | `internal/ui/*` | Focused renderers and controls: `chat` (transcript list, tool rows, subagent cards, text selection), `editor`, `dialog`, `sidebar`, `layout`, `keys`, `theme`, `render` (Markdown, highlighting), `diffview` (diff lines, their two layouts and a git patch parser), `kitty` (images), `shellview` |
 | `internal/pi` | Pi's sessions, indexes and commands as creampi reads them |

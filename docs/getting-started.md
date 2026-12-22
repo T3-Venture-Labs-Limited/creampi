@@ -23,8 +23,8 @@ The script builds creampi, runs `creampi install`, and finishes with `creampi do
 with mise, building with a Go 1.27+ on your `PATH`, and (with `--release`, or when there is no Go) downloading a release
 binary with the `gh` CLI. `--source` and `--release` force one of them, and `--no-doctor` skips the check.
 
-`creampi install` copies the binary to `~/.local/bin/creampi` and the companion extension to `~/.local/share/creampi/`, and
-downloads creampi's Pi and extensions there. It changes nothing else: not the settings or sessions of a Pi you have. Make sure
+`creampi install` copies the binary to `~/.local/bin/creampi` and downloads creampi's Pi and extensions to
+`~/.local/share/creampi/`. It changes nothing else: not the settings or sessions of a Pi you have. Make sure
 `~/.local/bin` is on your `PATH`.
 
 To build by hand: `mise exec -- make build && bin/creampi install`.
@@ -42,7 +42,7 @@ creampi doctor
 ```
 
 `doctor` is a static check. It does not start Pi. It reports `ok`, `warn` or `fail` for Pi, its folder, the
-settings file, the companion extension, the terminal, tmux, and the helper tools for your system (`wl-copy`,
+settings file, the terminal, tmux, and the helper tools for your system (`wl-copy`,
 `wl-paste`, `xclip`, `notify-send`, `xdg-open` and `git` on Linux; `pbcopy`, `osascript`, `open` and `git` on macOS). A
 `warn` for `xclip` is harmless when `wl-copy` is present. It ends with the extensions that are on
 and off. `creampi doctor --report` prints the same facts as one block for a bug report (see

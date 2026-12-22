@@ -149,7 +149,7 @@ anything you publish.
 | Path | Contents |
 |------|----------|
 | `~/.local/bin/creampi` | The binary (`creampi install`) |
-| `~/.local/share/creampi/creampi-bridge.ts` | The companion extension, loaded only when creampi starts Pi |
+| `~/.local/share/creampi/companion/<id>/creampi-bridge.ts` | The companion extension of the running build, loaded only when creampi starts Pi |
 | `~/.local/share/creampi/skills/<version>/creampi/SKILL.md` | The `creampi` skill for that build, written at each start (private: folders 0700, file 0600). One folder per version, left in place; delete the old ones whenever you like |
 | `~/.local/share/creampi/pi/<version>/`, `~/.local/share/creampi/pack/<id>/` | The Pi creampi runs on and its extensions, about 300 MB. Downloaded again when they are missing; those of an older version go after two weeks |
 | `~/.local/share/creampi/lens/<project>/` | What pi-lens knows about each project (caches and findings) |

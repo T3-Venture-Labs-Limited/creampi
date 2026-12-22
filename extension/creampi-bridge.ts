@@ -90,7 +90,7 @@ const typedRegistry = (): { client: string; typed: Map<string, number> } => {
 	return (g[INPUT_ACTOR] = { client: "creampi", typed: new Map<string, number>() });
 };
 
-export default function (pi: any) {
+export default async function (pi: any) {
 	const g = globalThis as any;
 	let st: Shared | undefined = g[KEY];
 	if (!st) {
@@ -108,6 +108,16 @@ export default function (pi: any) {
 		delete process.env.CREAMPI_SUBAGENTS_DIR;
 	}
 	const shared: Shared = st;
+	if (shared.subagentsDir) {
+		// pi-subagents loads the running Pi by a computed name for a subagent it runs in this process, which the standalone Pi
+		// program cannot answer. A stand-in package beside it (internal/pack) hands out what is put here. This is done
+		// before the other extensions load, because a package that failed to load once stays failed.
+		try {
+			(globalThis as any)[Symbol.for("creampi.pi-sdk")] ??= await import("@earendil-works/pi-coding-agent");
+		} catch {
+			/* subagents in the background still work */
+		}
+	}
 	typedRegistry(); // a turn creampi drives says so even before the first typed prompt
 
 	const send = (obj: unknown, isHello = false) => {

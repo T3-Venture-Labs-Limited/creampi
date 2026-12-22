@@ -6,8 +6,8 @@
 #   ./scripts/install.sh --source     build from source only
 #   ./scripts/install.sh --no-doctor  skip the check at the end
 #
-# It puts the binary in ~/.local/bin and creampi's companion extension in
-# ~/.local/share/creampi, and downloads the Pi and the extensions creampi runs on into the same folder. It never
+# It puts the binary in ~/.local/bin and downloads the Pi and the extensions creampi runs on into
+# ~/.local/share/creampi. It never
 # changes the settings or sessions of a Pi you already have.
 set -euo pipefail
 
