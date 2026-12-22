@@ -261,6 +261,7 @@ type Model struct {
 	hasTokens     bool
 	cost          float64
 	hasCost       bool
+	boot          bootState                    // Pi is still starting (starting.go)
 	snap          *snapshot.Tracker            // what shell commands change; nil: not looked at (tests)
 	shellFiles    map[string][]chat.EditedFile // by call id, so a transcript read again keeps its diffs
 	editPaths     []string                     // files edit and write touched since the last look: their rows show the diff already
@@ -433,9 +434,13 @@ func (m *Model) Init() tea.Cmd {
 	if m.be == nil {
 		return tea.Batch(first...)
 	}
-	defer func() {}()
+	return tea.Batch(append(first, m.initPi())...)
+}
+
+// initPi reads the session and everything the screen shows about it, once Pi is there.
+func (m *Model) initPi() tea.Cmd {
 	m.rebuilding = true
-	return tea.Batch(append(first, m.loadHistory(), m.loadFacts(), m.lookupBranch(), m.startWatch(), m.osKick(), m.diffKick(), m.autoUpdateCheck(), m.readHealthFile())...)
+	return tea.Batch(m.loadHistory(), m.loadFacts(), m.lookupBranch(), m.startWatch(), m.osKick(), m.diffKick(), m.autoUpdateCheck(), m.readHealthFile())
 }
 
 func (m *Model) nextID(p string) string { m.seq++; return fmt.Sprintf("%s%d", p, m.seq) }
@@ -585,7 +590,13 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.progArmed = false // the redraw this message causes writes the keep-alive
 		return m, m.armProgress()
 	}
-	_, cmd := m.update(msg)
+	var cmd tea.Cmd
+	if m.boot.on {
+		cmd = m.bootUpdate(msg)
+	} else {
+		_, cmd = m.update(msg)
+		cmd = tea.Batch(cmd, m.bootSubmit(msg))
+	}
 	m.timed(msg, time.Since(t0))
 	later := m.later
 	m.later = nil
@@ -601,7 +612,7 @@ func (m *Model) keySeen(msg tea.KeyPressMsg) {
 }
 
 func (m *Model) armClock() tea.Cmd {
-	if m.clockArmed || (!m.busy() && (m.reduced || !m.list.Animating()) && !m.edgeScrolling() && !m.subAnimating()) {
+	if m.clockArmed || (!m.busy() && !m.boot.on && (m.reduced || !m.list.Animating()) && !m.edgeScrolling() && !m.subAnimating()) {
 		return nil
 	}
 	m.clockArmed = true
@@ -1778,9 +1789,9 @@ func (m *Model) Render() string {
 	if m.working {
 		m.ed.SetPlaceholder("Working… enter steers the turn")
 	} else {
-		m.ed.SetPlaceholder("")
+		m.ed.SetPlaceholder(m.bootPlaceholder())
 	}
-	if m.busy() { // the turn's one animation: the prompt's marker, on screen however the chat is scrolled
+	if m.busy() || m.boot.on { // the turn's one animation: the prompt's marker, on screen however the chat is scrolled
 		m.ed.SetMarker(m.clock.Spinner())
 	} else {
 		m.ed.SetMarker("")

@@ -189,39 +189,12 @@ func run() error {
 	if os.Getenv("CREAMPI_TIMING") == "1" { // UI timing to the debug log; off unless asked
 		m.Trace = dlog
 	}
-	// send hands a message to the UI. Messages that come before the program exists (the bridge's first greeting
-	// arrives while Pi is still starting) wait and go out as soon as it does: dropping the greeting would leave
+	// send hands a message to the UI. Messages that come before the UI knows Pi is up (the bridge's first greeting
+	// arrives while Pi is still starting) wait and go out right after that: dropping the greeting would leave
 	// the extension without the secrets, so their redaction and the file guard would be off for the whole session.
 	out := newOutbox()
 	send := out.send
-	runner, err := proc.Start(context.Background(), proc.Spec{
-		PiPath: piPath, Cwd: cwd, Args: args,
-		EnvFn: func() []string { // read at every start: a secret added during the session is in the next Pi
-			_, _, _ = vault.Reload()
-			return vault.Environ(env)
-		}, Target: target, Diag: dlog,
-		OnDiag:    func(level, text string) { send(app.NoticeMsg{Level: level, Text: text}) },
-		OnSession: func(_, file string) error { return holder.Switch(file) },
-		Ready:     bridgeReady(srv),
-		QuitWait:  func() time.Duration { return pi.QuitWait(memoryLoaded(agentDir), true, os.Environ()) },
-		OnClient: func(c *rpc.Client) {
-			go func() {
-				for rec := range c.Events() {
-					send(app.PiEvent{Rec: rec})
-				}
-			}()
-		},
-	})
-	if err != nil {
-		return err
-	}
-	defer runner.Stop()
-	go func() {
-		for c := range runner.Crashed() {
-			logCrash(dlog, c)
-			send(app.CrashMsg{Err: c.Err, Stderr: c.Stderr})
-		}
-	}()
+	pip := &piProcess{} // starts behind the window, further down
 
 	shells := shell.New(shell.Options{
 		Env:     func() []string { return vault.Environ(os.Environ()) },
@@ -236,7 +209,7 @@ func run() error {
 	var broker *secrets.Broker
 	if srv != nil {
 		wired = shelltool.Wire(srv, shelltool.Config{
-			Mgr: shells, Cwd: runner.Cwd, UI: m.ShellUI(),
+			Mgr: shells, Cwd: func() string { return pip.cwd(cwd) }, UI: m.ShellUI(),
 			Agents: func() map[string]shelltool.Agent {
 				return shelltool.MergeAgents(config.Load(config.Path()).Shell.Agents)
 			},
@@ -277,8 +250,7 @@ func run() error {
 			}
 		}()
 	}
-	m.SetBackend(app.RunnerBackend{R: runner, Locks: holder, Bridge: srv}, send)
-	m.SetCwd(runner.Cwd())
+	m.SetCwd(cwd)
 	m.SetProfile(choice.Profile.Name)
 	var found []app.ProfileRef
 	for _, p := range choice.Found {
@@ -312,7 +284,44 @@ func run() error {
 	m.SetPiPath(piPath)
 	m.SetStateDir(state)
 	prog := tea.NewProgram(m)
-	out.start(prog.Send) // everything that waited goes out now, in order
+	m.SetStarting(target.File != "" || target.Fork != "", send)
+	// The window opens now and Pi starts behind it: loading its extensions takes a second or more, and longer on a busy machine.
+	ctx, stopStart := context.WithCancel(context.Background())
+	pip.start(ctx, proc.Spec{
+		PiPath: piPath, Cwd: cwd, Args: args,
+		EnvFn: func() []string { // read at every start: a secret added during the session is in the next Pi
+			_, _, _ = vault.Reload()
+			return vault.Environ(env)
+		}, Target: target, Diag: dlog,
+		OnDiag:    func(level, text string) { send(app.NoticeMsg{Level: level, Text: text}) },
+		OnSession: func(_, file string) error { return holder.Switch(file) },
+		Ready:     bridgeReady(srv),
+		QuitWait:  func() time.Duration { return pi.QuitWait(memoryLoaded(agentDir), true, os.Environ()) },
+		OnClient: func(c *rpc.Client) {
+			go func() {
+				for rec := range c.Events() {
+					send(app.PiEvent{Rec: rec})
+				}
+			}()
+		},
+	}, func(runner *proc.Runner, err error) {
+		if err != nil {
+			prog.Send(app.StartFailedMsg{})
+			return
+		}
+		go func() {
+			for c := range runner.Crashed() {
+				logCrash(dlog, c)
+				send(app.CrashMsg{Err: c.Err, Stderr: c.Stderr})
+			}
+		}()
+		prog.Send(app.StartedMsg{Backend: app.RunnerBackend{R: runner, Locks: holder, Bridge: srv}, Cwd: runner.Cwd()})
+		out.start(prog.Send) // everything that waited goes out now, in order
+	})
+	defer func() {
+		stopStart() // left while Pi was still starting: do not wait for it
+		pip.stop()
+	}()
 	// A terminal hang-up or SIGTERM quits the normal way, so Pi shuts down and
 	// the lock is released by the deferred calls.
 	sigs := make(chan os.Signal, 1)
@@ -323,8 +332,10 @@ func run() error {
 			prog.Send(tea.QuitMsg{})
 		}
 	}()
-	_, err = prog.Run()
-	return err
+	if _, err = prog.Run(); err != nil {
+		return err
+	}
+	return pip.failed()
 }
 
 // memoryLoaded reports whether pi-memory is configured, which makes quitting

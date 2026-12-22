@@ -1,0 +1,21 @@
+{
+  "name": "creampi-pack",
+  "private": true,
+  "dependencies": {
+    "pi-subagents": "0.73.1",
+    "pi-lens": "4.7.0",
+    "pi-memory": "0.4.2",
+    "@vanillagreen/pi-session-manager": "2.0.5",
+    "@parallel-web/pi-extension": "1.5.0",
+    "@ff-labs/pi-fff": "0.12.1",
+    "@dietrichgebert/ponytail": "5.4.0",
+    "@gotgenes/pi-anthropic-auth": "3.9.0",
+    "@ogulcancelik/pi-session-recall": "1.0.7",
+    "@langfuse/otel": "^5.10.0",
+    "@langfuse/tracing": "^5.10.0",
+    "@opentelemetry/api": "^1.9.0",
+    "@opentelemetry/exporter-trace-otlp-http": "^0.221.0",
+    "@opentelemetry/sdk-trace-node": "^2.10.0"
+  },
+  "description": "The Pi extensions creampi ships. Change a version here, then run `make pack-lock`."
+}

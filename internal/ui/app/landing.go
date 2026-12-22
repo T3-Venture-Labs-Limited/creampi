@@ -42,6 +42,9 @@ func (m *Model) loadLanding() tea.Cmd {
 // running turn, and the history has been read (so a resumed session never
 // flashes it).
 func (m *Model) showLanding() bool {
+	if m.boot.on {
+		return !m.boot.resuming
+	}
 	return m.be != nil && !m.rebuilding && m.list.Len() == 0 && !m.working && m.crash == nil
 }
 
@@ -102,6 +105,10 @@ func (m *Model) landingView(r image.Rectangle) string {
 			line += st.Faint.Render("  ◇ " + lvl)
 		}
 		place = append(place, center(line))
+	}
+
+	if m.boot.on {
+		place = append(place, center(m.clock.Spinner()+" "+st.Muted.Render("starting Pi…")))
 	}
 
 	var exts []string
