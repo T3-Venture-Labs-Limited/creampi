@@ -25,9 +25,9 @@ them. They show what the mode line cannot: the session's name, the totals of wha
 are on, and the extensions' status entries.
 
 - **The sidebar** (from 120 columns and 30 rows) opens with a banner in Crush's manner: a band of `╱`, creampi's
-  **logo** (a π of blocks, a cream bar over pink-and-teal legs) with `creampi`, the Pi profile and the version beside it,
+  **logo** (a π of blocks, a cream bar over pink-and-teal legs) with `creampi` and the version beside it,
   and a band again. From **150 columns** the sidebar widens to 58 columns; below that it is 32. The banner is the same at
-  both widths. On a screen under 40 rows it is the name, then the profile and version, without the logo. Under the banner
+  both widths. On a screen under 40 rows it is the name, then the version, without the logo. Under the banner
   come the session's name and, when the repository has more than one worktree, the worktree line (`⌥ dev-152 · 3
   worktrees`), then three sections that each have a **rule ending in the command that opens its full view**, a **totals
   line** and its first **five entries** (`+N more` counts the rest):
@@ -36,7 +36,7 @@ are on, and the extensions' status entries.
     changed. `M` modified (yellow), `A` added (green), `D` deleted (red, dimmed), `R` renamed and `?` untracked (blue),
     each with the lines it gained (`+12`, green) and lost (`−3`, red) at the right. Outside a repository it lists the files
     the agent's tools wrote, by their path under the folder. Enter (or a click) on a file puts `@path` in the prompt.
-  - **Diagnostics** (`/problems`; with pi-lens, `creampi extensions install lens`): `5 errors · 10 warnings` in red and
+  - **Diagnostics** (`/problems`; from pi-lens): `5 errors · 10 warnings` in red and
     yellow (`✓ no problems` when it is clean), then each file with a red `✗` (it has errors) or a yellow `!` (only
     warnings) and its `2E`/`1W` counts. Enter on a file puts `@file:line` in the prompt.
   - **Skills** (`/skills`): `20 loaded · 5 off · 12 from the project`, then the first five loaded skills, the project's
@@ -45,13 +45,13 @@ are on, and the extensions' status entries.
   The totals line is selectable like an entry: with the sidebar focused, **Enter on it opens the full view** (the diff
   viewer, the problems window, the Skills tab). After these come **Status** (what extensions say about themselves, one
   plain line each), the open **shell sessions**, and any extension that failed to load, under **Problems**.
-- On a narrow terminal the sidebar gives way to a one-line **header**: a one-row version of the logo, the **Pi profile**
-  you are running (`default` for the default one), the **session's name** (its first prompt until it has one) and, at
+- On a narrow terminal the sidebar gives way to a one-line **header**: a one-row version of the logo, `creampi`,
+  the **session's name** (its first prompt until it has one) and, at
   the right, the number of open shell sessions when there are any (`2 shells`) and the `ctrl+d` key that opens the details.
   `ctrl+b` switches between header and sidebar.
 - **The details panel** (`ctrl+d` from the prompt, or `alt+d`) takes the header's place. It is edged above and below with
   a band of `╱`, and the upper band ends with the shell count and the key that closes it. Beside the logo it shows the
-  session's name, creampi's version and the profile with the **status entries** at the right, and three **totals blocks**
+  session's name and creampi's version with the **status entries** at the right, and three **totals blocks**
   (Changes, Diagnostics, Skills) with the same totals and commands as the sidebar. It shows no entries, so it is ten rows
   tall at 100×30 whether one file changed or a hundred; on a shorter screen it gives up its blank rows, then the logo, then
   the second line of totals, and at 40×10 it is five rows with the totals on one line. With the keyboard in it (`SIDE`),
@@ -102,7 +102,8 @@ Before and after of the sidebar, the header and the details panel, in [`images/`
   short window every screen still fits: windows give up their title, spacing and list rows before they would cover the
   mode line, and a help line that is too long drops its middle and keeps the way out (`esc close`).
 - A session with nothing in it shows a start screen (the logo with `creampi`, its version and what it is beside it, then
-  model, folder, profile, MCP servers) instead of an empty chat.
+  model, folder, extensions, MCP servers) instead of an empty chat. It is there at once, with *starting Pi…* until Pi is ready;
+  what you type meanwhile stays in the prompt, and `enter` sends it as soon as Pi can take it (`esc` takes it back).
 
 The logo is drawn with whole blocks and no background colour, so it looks the same in any terminal. On a light
 terminal the cream is caramel and the pink and teal are deeper (creampi asks the terminal for its background colour at
@@ -113,8 +114,9 @@ the header's one-row logo shows its legs as full blocks. The files for the READM
   come the folder and the branch; at the right the model and, as a segment of its own, the reasoning level
   (`◇ high`), the number of compactions, `↑ N` when N extension updates are available (see *Extension updates*), the
   token rate, the context use, **the session's cost so far** (`$4.12`, shown once Pi reports one) and, while a turn
-  runs, its elapsed time. The token rate is the model's writing speed: while a reply streams, its tokens over its own
-  time; when the turn ends, the average over the replies, without the time tools ran. The context use and the cost
+  runs, its elapsed time. The token rate is the model's writing speed, without the time tools run. Few providers
+  say how many tokens a reply has before it ends, so while one streams the rate is worked out from its text and marked `~`; when
+  the reply ends it is the provider's own count, and when the turn ends the average over its replies. The context use and the cost
   are asked again after every reply, so a long turn shows them as they grow. The prompt box's border carries no label: the model is said once, here. When the row is too
   narrow whole segments drop, least important first: the token rate, the compactions, the update count, the diff counts
   and the reasoning level, the folder, the branch, the cost, and the model last.
@@ -283,7 +285,17 @@ The mouse is on by default and can be switched off in Settings → Appearance.
 
 - **Tool rows** show the tool, its main argument and the time it took. How much output shows depends on the tool
   density setting (compact, balanced, verbose). A failed call always shows its error.
-- **Edits and writes** show a diff built from Pi's result, or from the call's arguments when Pi sent none.
+- **Edits and writes** show a diff built from Pi's result, or from the call's arguments when Pi sent none, with the file's
+  syntax colours and a tint behind added and removed lines.
+- **Commands show what they changed.** When a shell command (`sed`, a script, a code generator) changes files, its row gets
+  the diffs, with `+3 −1 in 2 files` in the header. creampi compares the git repository before and after the command: the
+  one you are in and those the command names, up to six. It shows what changed *while the command ran*, so another program
+  writing to the same repository at that moment is counted too. Outside a git repository, for ignored files, and for a
+  repository with more than 1,500 changed files there is no diff; a binary or a file over 256 KB is named without one. These
+  diffs are not in Pi's session file: they are gone when you quit creampi.
+- **Commands and their output are coloured**: the command by its syntax, and in the output the lines that say how it went
+  (failures, warnings, passes) and the lines of a diff. A tool's name has a colour for what it does: changing files, reading,
+  searching, the web, running commands, handing work on.
 - **Notes and the answer.** What the agent writes before a tool call is a *note*: it sits on the work's rail behind a `›`, one
   step dimmer than the answer, with no blank line around it, so the work reads as one block. The last text of the turn is its
   *answer*, drawn apart and in full brightness. Text still arriving is drawn as an answer and becomes a note when a tool call
@@ -293,14 +305,18 @@ The mouse is on by default and can be switched off in Settings → Appearance.
   The open reasoning text is italic, so a font with cursive italics (for example Maple Mono NF) sets it apart from
   the answer; the label stays upright.
 - **A finished turn folds** its tool rows, its notes and the reasoning between its first tool and its answer into one summary
-  line (`foldTurns`: `6 tools · 2 notes · read 3 · edit 2 · 41s`), so a finished turn reads as its prompt, one line of work and
-  its answer. Click the summary, or select it and press `space`, to open the turn. A turn with a failed tool does not fold, and
+  line (`foldTurns`: `6 tools · 2 notes · read 3 · edit 2 · 41s`), so a finished turn reads as its prompt, one line of work,
+  the files it changed and its answer. Click the summary, or select it and press `space`, to open the turn. A turn with a failed tool does not fold, and
   its notes stay on screen.
+- **Files changed** stands before the answer of a finished turn with two or more tool calls that changed something: every
+  file, by edits and by commands, with how it changed (`M`, `A` new, `D` deleted), its counts and the beginning of its diff.
+  `space` or a click shows the whole diffs, and `/diff` has the full view. Opening the folded turn shows the rows with their own
+  diffs instead.
 - **A rail** on the left joins the tool rows of one turn, and colours dim as rows finish.
 
 ## Subagents
 
-When pi-subagents runs in your Pi (add it to a profile with `creampi extensions install subagents`, see [Optional extensions](extensions.md)), creampi shows its work in three places.
+creampi shows the work of subagents (pi-subagents, one of its [extensions](extensions.md)) in three places.
 
 **The inline row.** A `subagent` call is one row that updates as Pi sends progress (the layout below is illustrative; widths and wording adapt to your terminal):
 
@@ -383,7 +399,7 @@ Open them with `ctrl+p` (the *Commands* tab) or their key.
 | Side question (`alt+b`) | Ask a read-only second Pi without changing the conversation |
 | Shell sessions | Attach to, take over, or end the shells and agents the model started with `interactive_shell` |
 
-Settings changes are scoped (this session, this project, or the whole profile) and applied together, so Pi is reloaded once.
+Settings changes are scoped (this session, this project, or everywhere) and applied together, so Pi is reloaded once.
 
 ## Memory
 
@@ -393,7 +409,7 @@ together, and what went into the last model request:
 
 - the memory text that was sent, with its size (`CUT` when pi-memory's limit cut it);
 - *nothing has been sent yet in this session* before the first request;
-- *pi-memory is not loaded* when a request went out with no memory block because the profile does not have pi-memory;
+- *pi-memory is not loaded* when a request went out with no memory block because the `memory` extension is off;
 - *needs the companion extension to see what was sent* when creampi's companion is not connected. In that case it does not
   say nothing was sent, because creampi cannot tell.
 
@@ -490,8 +506,8 @@ The same model is often offered by a subscription you pay for and by a provider 
 from `xai` and from a key-based reseller). The model picker (`ctrl+l`, `/model`) therefore:
 
 - lists **subscription** providers first, then providers used with an API key, then the fallbacks (`openrouter` unless
-  you name others), and says on every group's header which kind it is. A subscription is a provider this profile signed
-  in to with `/login`: creampi reads that from the profile's `auth.json`, keeping only each provider's name and kind,
+  you name others), and says on every group's header which kind it is. A subscription is a provider you signed
+  in to with `/login`: creampi reads that from Pi's `auth.json`, keeping only each provider's name and kind,
   never a credential. `models.subscriptions` and `models.fallback` in the [config](configuration.md) replace either
   list, for example `{"models": {"fallback": ["opencode-go", "openrouter"]}}` to keep a per-use provider out of the way;
 - keeps **OpenRouter** (and any other fallback) to what no better provider offers: a model a better provider also
@@ -507,55 +523,46 @@ an id only one provider offers is Pi's to resolve). The model Pi starts with whe
 settings (`defaultProvider`, `defaultModel`), which Settings → Models saves from the same picker. To change the lists,
 see `models` in [configuration](configuration.md).
 
-## Extension updates
+## Updates
 
-Pi shows a "Package Updates Available" notice in its own terminal UI, which is not running under creampi, so creampi asks
-the npm registry itself: at start and then every 30 minutes (the registry is asked at most once every six hours; the
-rest comes from the cache). While any extension has a newer version the mode line shows **`↑ N`** (a click opens
-Settings → Packages), and `/notifications` gets one notice saying so. Nothing is shown when everything is current.
+Pi and the extensions come with creampi and change when you update creampi (`git pull && ./scripts/install.sh`), together
+and tested. creampi does not announce newer versions of either, and `/update` says where they come from.
 
-**Pi itself.** creampi also asks `https://pi.dev/api/latest-version`, the address Pi uses for its own notice, and compares
-it with `pi --version`. When a newer Pi exists the mode line shows **`↑ pi 1.4.0`** and `/notifications` gets one notice saying
-`/update pi` updates it. Pi's own offline switch (`PI_OFFLINE`) turns the check off.
+With `creampi extensions use pi` (your own Pi and its extensions) creampi asks the npm registry itself: at start and then every
+30 minutes (the registry is asked at most once every six hours; the rest comes from the cache). While any extension has a
+newer version the mode line shows **`↑ N`** (a click opens Settings → Packages), and `/notifications` gets one notice. **`/update`**
+updates every extension that can be updated, with its output in a window, while Pi is idle; then `/reload` loads the new code.
+It says how many it did not check because they are pinned or do not come from npm. creampi also asks
+`https://pi.dev/api/latest-version` for a newer Pi (`↑ pi 1.11.0`), and **`/update pi`** updates it: it shows the command it will run
+(`pi update --self`) and does nothing until you choose *Update*. It refuses, saying why, while a turn, a subagent or an agent in a
+shell session runs. Then it stops Pi as a quit does, runs the command with its output live, and **starts Pi again on the same
+session whether the update worked or not**. `PI_OFFLINE` turns the checks off.
 
-**`/update pi`** (or *Update Pi* in the commands dialog) updates Pi itself, and never without asking. It shows the command it
-will run (`pi update --self`, with the `pi` this profile uses), and nothing happens until you choose *Update*. It refuses,
-saying why, while a turn runs, while a subagent runs, or while an agent (a `pi` or one of its launchers) runs in a shell
-session, because they use the installation that is about to be replaced. After you confirm, creampi stops Pi as a quit does,
-runs the command in the window package installs use with its output live, and **starts Pi again on the same session whether the
-update worked or not**; the session's lock is held the whole time and the transcript is read again. The command gets creampi's
-own environment, never the address or token of its bridge. When Pi answers that it cannot update itself (a package manager
-installed it, say) the answer is shown as Pi wrote it, and Pi is running again. Plain `/update` still only updates extensions.
+## Health
 
-**`/update`** (or *Update extensions* in the commands dialog) updates every extension that can be updated, with its output
-in a window, while Pi is idle; then `/reload` loads the new code. When nothing needs updating it says so, how long ago it
-checked, and how many extensions it did not check because they are pinned to a version or do not come from npm.
-
-## Profile health
-
-`/health` (also in the commands dialog) lists what creampi found wrong or wasteful in the profile you run, by area, worst
+`/health` (also in the commands dialog) lists what creampi found wrong or wasteful in your setup, by area, worst
 first. Each finding says its state (`attention` or `broken`), what was found, **why it matters** and **how to fix it**, and
 **Enter goes where it is fixed**: a tab of the Settings window, `/context`, or (when the fix is a command outside creampi) copies
 the command. An area with nothing found is listed as fine in one line, so you can see what was checked.
 
 | Area | What is looked at |
 |---|---|
-| Profile | what `creampi doctor` finds for the profile: Pi missing or too old, a `settings.json` that is not valid JSON, an installed companion extension that is not this build's; a package given as a local path whose folder does not exist (Pi skips it silently) |
-| Extensions | extensions that failed to load; what extensions said when Pi started (a warning or an error, and known notices such as pi-memory's "memory_search requires qmd"); the Langfuse plugin when it is installed and says `langfuse: off (no keys)` (Enter opens the secrets window); when `subagents.defaultExtensions` sets the children's extensions, a package of the main session whose name says it provides a login (`auth`, `login`) that the children will not load (an agent with its own `extensions` list is not checked) |
+| Setup | what `creampi doctor` finds: Pi missing or too old, a `settings.json` that is not valid JSON, an installed companion extension that is not this build's; a package given as a local path whose folder does not exist (Pi skips it silently) |
+| Extensions | extensions that failed to load; what extensions said when Pi started (a warning or an error, and known notices such as pi-memory's "memory_search requires qmd"); the tracing plugin when it says `langfuse: off (no keys)` (Enter opens the secrets window); when `subagents.defaultExtensions` sets the children's extensions, a package of the main session whose name says it provides a login (`auth`, `login`) that the children will not load (an agent with its own `extensions` list is not checked) |
 | Skills | two skills with one name (and which Pi loaded), a skill the settings switch on that Pi did not load, a description that is missing or over 1,024 characters |
 | MCP servers | servers that are on and have none of their tools connected, ones that failed when you checked them, ones configured wrongly |
 | Tools | a tool that failed three times or more in this session, and more often than it succeeded, with the count and the last error's first line |
 | Context | a fixed context (system prompt, tool declarations, skills list, memory) of 30% or more of the model's window, when the companion extension has sizes |
 
 Updates (extensions, Pi) are shown as information at the bottom and are **not** findings: the mode line already shows them.
-So is a profile without the tracing plugin (`creampi extensions install langfuse` adds it).
+So is tracing that is off because there are no Langfuse keys.
 Whatever could not be checked is said too, for example that the context needs a first request and the companion extension.
 
 **The checks only read.** They look at files and at what the session already knows: they start no program, make no network
-request, call no model and change nothing in the profile. They run in the background at start, when the window opens, after a
+request, call no model and change nothing. They run in the background at start, when the window opens, after a
 reload and when a turn ends. While there is a finding, the sidebar shows `✗ 2 findings` (or `! 1 finding`) under the session's name
 in the worst state's colour, and the header (and the details panel's upper band) shows `✗ 2` before the details hint; Enter on the
-sidebar line, or a click on the badge, opens the window. With nothing found the sidebar says `✓ profile healthy` and the header
+sidebar line, or a click on the badge, opens the window. With nothing found the sidebar says `✓ setup healthy` and the header
 shows nothing. Findings are not remembered between sessions.
 
 ## The agent knows it runs in creampi
@@ -563,32 +570,31 @@ shows nothing. Findings are not remembered between sessions.
 Every session creampi starts has a short note in the agent's system prompt (about 400 characters, the same for the whole
 session) that says it runs in creampi, that you see creampi's screen and keys rather than Pi's, and that a skill named
 `creampi` says how to do things the creampi way. The skill is listed in the Skills tab like any other. It tells the agent that
-it cannot press creampi's keys, so it tells you which key or command to use (it knows `/context`, `/health`, `/problems`, `/memory`, `/diff` and its review keys, opening a file or link from the chat, and the details panel); how creampi, Pi, packages and skills are updated
-(`/update`, then `/reload`; `/update pi` for Pi); how to add one of the optional extensions (`creampi extensions install NAME
---profile NAME`, showing you the `--dry-run` first); where skills go and how they are switched off; to ask for a credential
+it cannot press creampi's keys, so it tells you which key or command to use (it knows `/context`, `/health`, `/problems`, `/memory`, `/diff` and its review keys, opening a file or link from the chat, and the details panel); how creampi, Pi, packages and skills are updated;
+which extensions there are and how to switch one or add your own (`creampi extensions`); where skills go and how they are switched off; to ask for a credential
 with the secret field and never in the chat; and how to report a bug.
 
-Ask for what you want in plain words: "update my packages", "add the memory extension to this profile", "this looks like a
+Ask for what you want in plain words: "switch the diagnostics off", "load this extension too", "this looks like a
 bug in creampi, report it". For a bug the agent first decides whose problem it is (when plain `pi` shows it too it is Pi's),
 runs `creampi doctor --report` for the facts, looks for an existing issue when `gh` is signed in, **shows you the whole
 draft**, and files it only after you say yes (with `gh`, or by giving you a link that opens the issue with the draft filled in).
 It leaves out credentials, environment values and session contents. If the debug log would help, it asks you to run
 `creampi doctor --report --log` yourself and paste what you are happy to share: it never reads the log.
 
-The skill is written for the build that runs (its version, the issue tracker and the optional extensions) into
+The skill is written for the build that runs (its version, the issue tracker and the extensions) into
 `~/.local/share/creampi/skills/<version>/creampi/SKILL.md` at each start. In the Skills tab, `o` switches it off for this
 session, and the note goes with it; Pi's settings do not govern a skill an extension supplies, so `u` and `p` say so instead of
 writing a setting. To turn both off for good, set Settings › Appearance › *Agent guide* (`agentGuide` in the config file); it
 applies the next time creampi starts a session. Plain `pi` never gets either.
 
-`creampi doctor --report [--profile NAME]` prints the block a bug report needs: creampi's version and commit, Pi's version, the
-operating system, the terminal (`TERM`, `TERM_PROGRAM`, `COLORTERM`, and tmux's version when it can say), what `doctor` finds for
-the profile and which optional extensions it has. It starts nothing. With `--log` it adds the last 40 lines of creampi's debug
+`creampi doctor --report` prints the block a bug report needs: creampi's version and commit, Pi's version, the
+operating system, the terminal (`TERM`, `TERM_PROGRAM`, `COLORTERM`, and tmux's version when it can say), what `doctor` finds and
+which extensions are on. It starts nothing. With `--log` it adds the last 40 lines of creampi's debug
 log. Each secret's value is replaced by its name and your home folder by `~`, but read the block before you share it.
 
 ## Annotating a turn's Langfuse trace
 
-With the `langfuse` extension (`@langfuse/pi-observability-plugin`) and its keys set up, `ga` in the chat opens the annotate window for
+With Langfuse keys set up (the `tracing` extension then runs), `ga` in the chat opens the annotate window for
 the turn the cursor is in, and `/annotate` (or **Annotate trace** in the commands dialog) for the last turn. It finds the turn's trace
 among the session's traces, by the turn's number and its time, and shows the trace's short id, its time and whether it was matched by
 the number or only by time (a branched session counts differently), above the prompt's first line. Then:
@@ -606,24 +612,18 @@ the number or only by time (a branched session counts differently), above the pr
   number of its scores on the line that closes it.
 
 Settings are read in the order the plugin reads them: `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and `LANGFUSE_BASE_URL` (or
-`LANGFUSE_HOST`) from creampi's environment and the profile's secrets, else `langfuse.json` in the profile's agent folder
+`LANGFUSE_HOST`) from creampi's environment and your secrets, else `langfuse.json` in Pi's agent folder
 (`publicKey`, `secretKey`, `baseUrl`). The address must be https, or http on this machine. creampi contacts the server **only** when
 you open the window, look again or save: not when a session opens, not in the background. A request times out after 10 seconds,
 follows no redirect, and the keys go nowhere but that server and are hidden from creampi's debug log. A failed save says what the server
 said and leaves what you typed in the field.
 
-## Skills across profiles, copies, groups and updates
+## Skills: copies, groups and updates
 
-The Skills tab (`/skills`; Settings → Skills) does more than switch one skill in the profile you run:
+The Skills tab (`/skills`; Settings → Skills) does more than switch one skill:
 
-- **Other profiles.** With more than one Pi profile found when creampi started, the details of a skill list it in each:
-  `profiles: default on · pi-b off · pi-c on` (*not found there* when that profile does not find it, *unreadable* when its
-  `settings.json` is not valid JSON). **`P`** turns the skill on or off in another profile. That writes only that profile's
-  user `settings.json`, through the same planner and writer, after a prompt that names the file and says a profile running
-  elsewhere uses the change after its next reload. Looking at this runs no launcher script: the profiles are the ones found
-  when creampi started, and only their settings files are read. With one profile none of this is shown.
-- **Copy.** **`C`** copies the skill's folder to another profile's skills folder, to the project's `.pi/skills/` (the prompt
-  says a copy there becomes part of the repository) or to `~/.agents/skills`, which every profile shares. It shows the source and
+- **Copy.** **`C`** copies the skill's folder to the project's `.pi/skills/` (the prompt
+  says a copy there becomes part of the repository) or to `~/.agents/skills`, your own skills in every project. It shows the source and
   the destination first, refuses when the destination already has a skill of that name, does not copy a link inside the skill
   that leads outside its folder, and leaves the source alone.
 - **Groups.** **`m`** turns every skill under the highlighted skill's heading (a package, say) on or off at the chosen scope
@@ -771,7 +771,7 @@ reading is kept, it stays on screen with *refresh failed*. Results are kept for 
 shows them at once with their age, and anything older than a minute is refreshed in the background. `r` refreshes
 everything now, `j`/`k` scroll, `esc` closes.
 
-**Privacy.** creampi asks Pi for each credential with `pi auth` (the same binary and profile as the running Pi) and
+**Privacy.** creampi asks Pi for each credential with `pi auth` (the same binary and folder as the running Pi) and
 never reads `auth.json` itself. A credential is held in memory for one request and sent only over HTTPS to the service
 that issued it (Anthropic, ChatGPT, OpenRouter, xAI, OpenCode); a redirect to any other host is refused. It is never
 written to the log, the screen, the clipboard or a file; the debug log records which providers were asked and how long
@@ -803,11 +803,11 @@ restarts or re-opens the session instead, as before.
 too, and creampi shows argument hints where Pi provides them. A few Pi commands (`/share`, `/bug`) need plain Pi and
 say so.
 
-## Secrets: credentials for the agent, per profile
+## Secrets: credentials for the agent
 
-An agent often needs a credential (a Railway token for a development profile, a Replicate token for a content profile).
+An agent often needs a credential (a Railway token, say, or a Replicate token).
 Instead of pasting it into the chat (where it reaches the model and the session file) or writing it into a file by hand,
-give it to creampi. Each Pi profile has its own secrets file, so the profiles keep separate credentials.
+give it to creampi.
 
 - **The agent asks.** When it needs a credential it does not have, it calls the `request_secret` tool with the variable's name
   and why. The prompt box turns into a **masked field** (`•` for each character) with the name, the agent's reason as a
@@ -820,15 +820,15 @@ give it to creampi. Each Pi profile has its own secrets file, so the profiles ke
   for a second. Otherwise (or while a dialog, pop-up or the diff view is open) a notice says which variable is wanted and
   **`alt+s`** opens the field when you are ready. A paste with a line break in the middle is refused; a trailing newline is
   dropped.
-- **You add one yourself:** `/secrets` lists the profile's variable names (never values); `n` asks for a name and then opens
+- **You add one yourself:** `/secrets` lists the variable names (never values); `n` asks for a name and then opens
   the masked field.
 - **Open the file:** "Secrets: open file" in the commands dialog (or `e` in `/secrets`). In **tmux** a pane opens to the
   right of creampi's, focused, with the file in your editor (Pi's `externalEditor`, else `$VISUAL`, else `$EDITOR`, else
   `nvim`, `vim` or `vi`); outside tmux the terminal goes to the editor and comes back when you quit it (`:qa`). What you
   save is applied: creampi checks the file every two seconds while its pane is open, and when the editor exits. For `nvim`,
   `vim` and `vi` creampi adds `-n -i NONE` so no swap, undo or viminfo copy of the secrets is left behind.
-- **Where it is:** `~/.local/state/creampi/secrets/<profile key>.env` (folder `700`, file `600`), plain `KEY=value` lines
-  with `#` comments. The key is `default` for `~/.pi/agent` and otherwise the profile's name plus a short hash of its folder.
+- **Where it is:** `~/.local/state/creampi/secrets/<key>.env` (folder `700`, file `600`), plain `KEY=value` lines
+  with `#` comments. The key is `default` for `~/.pi/agent` and otherwise the folder's name plus a short hash of its path.
   A line that cannot be used is skipped with a warning that names the line number. Names that change which programs run
   (`PATH`, `LD_*`, `NODE_OPTIONS`, `PROMPT_COMMAND`, `GIT_ASKPASS`, `PI_*`, `CREAMPI_*`, proxies, certificate paths and the like; the
   full list is in `internal/secrets/names.go`) are refused, in the file too.

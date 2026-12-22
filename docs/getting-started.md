@@ -3,8 +3,8 @@
 ## What you need
 
 - **Linux or macOS.** Windows is not supported.
-- **Pi 1.4 or newer** on your `PATH` (`pi --version`). Install it from [pi.dev](https://pi.dev); creampi is a front end
-  for it and does not bundle it.
+- **Not Pi.** creampi brings the Pi it runs on. If you have Pi already, the two share sign-ins and sessions.
+- **A network** for the first start, which downloads about 100 MB.
 - **A terminal with truecolor.** Ghostty, kitty, foot, Alacritty and WezTerm are tested.
 - To build from source: [mise](https://mise.jdx.dev) (it fetches the Go version this repository pins) or Go 1.27+.
   A release binary needs neither, but there is no tagged release yet.
@@ -23,14 +23,14 @@ The script builds creampi, runs `creampi install`, and finishes with `creampi do
 with mise, building with a Go 1.27+ on your `PATH`, and (with `--release`, or when there is no Go) downloading a release
 binary with the `gh` CLI. `--source` and `--release` force one of them, and `--no-doctor` skips the check.
 
-`creampi install` copies the binary to `~/.local/bin/creampi` and the companion extension to
-`~/.local/share/creampi/`. It changes nothing else: not Pi's settings, not its profiles, not its sessions. Make sure
+`creampi install` copies the binary to `~/.local/bin/creampi` and the companion extension to `~/.local/share/creampi/`, and
+downloads creampi's Pi and extensions there. It changes nothing else: not the settings or sessions of a Pi you have. Make sure
 `~/.local/bin` is on your `PATH`.
 
 To build by hand: `mise exec -- make build && bin/creampi install`.
 
-To update, pull, run `./scripts/install.sh` again, and restart creampi. A running creampi keeps using the old binary
-until you quit it.
+To update, pull, run `./scripts/install.sh` again, and restart creampi. That updates Pi and the extensions as well. A running
+creampi keeps using what it started with until you quit it.
 
 To remove creampi, delete `~/.local/bin/creampi`, `~/.local/share/creampi/`, creampi's config folder
 (`~/.config/creampi/`) and its state folder (see [Configuration](configuration.md#files-creampi-writes)).
@@ -41,12 +41,11 @@ To remove creampi, delete `~/.local/bin/creampi`, `~/.local/share/creampi/`, cre
 creampi doctor
 ```
 
-`doctor` is a static check. It does not start Pi. It reports `ok`, `warn` or `fail` for Pi, your profile, the
+`doctor` is a static check. It does not start Pi. It reports `ok`, `warn` or `fail` for Pi, its folder, the
 settings file, the companion extension, the terminal, tmux, and the helper tools for your system (`wl-copy`,
 `wl-paste`, `xclip`, `notify-send`, `xdg-open` and `git` on Linux; `pbcopy`, `osascript`, `open` and `git` on macOS). A
-`warn` for `xclip` is harmless when `wl-copy` is present. It ends with the optional extensions your profile has and
-how to add the ones it lacks (a missing one is never a problem). `creampi doctor --profile NAME` checks another
-profile. `creampi doctor --report` prints the same facts as one block for a bug report (see
+`warn` for `xclip` is harmless when `wl-copy` is present. It ends with the extensions that are on
+and off. `creampi doctor --report` prints the same facts as one block for a bug report (see
 [the usage guide](usage.md#the-agent-knows-it-runs-in-creampi)).
 
 ## First run
@@ -55,14 +54,16 @@ profile. `creampi doctor --report` prints the same facts as one block for a bug 
 creampi
 ```
 
-You land on the start screen. Type a prompt and press `enter`. `tab` moves between the prompt and the chat,
+The start screen opens at once, and Pi starts behind it. The first time it downloads Pi and the extensions, and says how far
+it is. You can type meanwhile: `enter` sends the prompt as soon as Pi is ready (`esc` takes it back). `/login` signs in to a
+model provider. `tab` moves between the prompt and the chat,
 `ctrl+p` opens the commands, and `F1` shows every key. See the [usage guide](usage.md).
 
 Useful ways to start:
 
 | Command | Effect |
 |---------|--------|
-| `creampi` | New session in the current folder (a profile list first, if you have several) |
+| `creampi` | New session in the current folder |
 | `creampi -c` | Continue the most recent session in this folder |
 | `creampi -r` | Pick a session to resume |
 | `creampi --session <id or path>` | Open one session |
@@ -70,56 +71,17 @@ Useful ways to start:
 | `creampi --name "my session"` | Give the session a name |
 | `creampi -- <pi args>` | Pass the rest straight to Pi |
 
-## Profiles
+## One setup
 
-With one Pi profile, `~/.pi/agent`, there is nothing to set up: creampi uses it. If you use several, creampi finds them
-and lets you choose (the choice screen shows the creampi logo):
+creampi has one setup, in Pi's usual folder `~/.pi/agent`: sign-ins, sessions, models, MCP servers and skills. Earlier
+versions chose between several Pi profiles; that is gone. To start with another folder, set Pi's own variable:
+`PI_CODING_AGENT_DIR=~/work-pi creampi`.
 
-- the default profile (`~/.pi/agent`);
-- every executable on your `PATH` named `pi-*` that is a launcher script setting `PI_CODING_AGENT_DIR` and starting
-  `pi` by name (in any way: `exec pi "$@"`, `pi "$@"`, `command pi`), listed under the script's name;
-- every folder under `~/.pi/profiles/`;
-- every profile named in the `profiles` object of [`config.json`](configuration.md#profiles).
+## Extensions
 
-```sh
-creampi profiles             # list them, with the environment and folder each one sets
-creampi --profile work       # start one (name, with or without the pi- prefix, any case, or its agent folder's name)
-creampi --here --profile work   # start it in the current folder, not its usual one
-```
+creampi comes with its extensions. `creampi extensions` lists them and switches them; see [Extensions](extensions.md).
 
-If you switch Pi setups some other way (a shell alias such as `alias piw='PI_CODING_AGENT_DIR=~/work-pi pi'`, a script
-with another name, a folder somewhere else), add it once and it is listed like the others:
-
-```sh
-creampi profiles add work --agent-dir ~/work-pi
-creampi profiles add client --launcher ~/bin/client-pi
-```
-
-creampi never runs your real `pi` to learn a launcher's environment. It runs the launcher against a stand-in that
-records the environment and exits, so what it applies is what the launcher would have given Pi. With one profile,
-or when `PI_CODING_AGENT_DIR` is already set, no list is shown and nothing is probed.
-
-You do not need launcher scripts. A folder under `~/.pi/profiles/<name>` is a profile, and so is anything in the
-`profiles` object of [`config.json`](configuration.md#profiles). A launcher script is for a profile that also needs
-other environment variables or a starting folder; here is the smallest useful one, saved as `pi-work` somewhere on
-your `PATH` and made executable:
-
-```sh
-#!/usr/bin/env bash
-export PI_CODING_AGENT_DIR="$HOME/.pi/profiles/work"
-exec pi "$@"
-```
-
-A launcher stays in the folder you start it from, unless its own script changes directory.
-
-## Optional extensions
-
-creampi works without any other Pi extension, but a few add features to it: the subagent fleet window, diagnostics in
-the sidebar, a Memory window and a live-session guard. `creampi extensions` shows what each of your profiles has and
-`creampi extensions install NAME --profile PROFILE` adds one to a single profile, safely. See
-[Optional extensions](extensions.md).
-
-## Try it without touching your real profile
+## Try it without touching your real setup
 
 ```sh
 mise exec -- make build
@@ -127,13 +89,17 @@ scripts/live-env.sh run
 scripts/live-env.sh down      # stop the fake model afterwards
 ```
 
-This starts creampi on a throwaway profile with a scripted fake model. Sessions, memory and settings are separate
+This starts creampi in a throwaway setup with a scripted fake model. Sessions, memory and settings are separate
 from yours. Type `MD` to stream a Markdown reply, `SLOW` for a six-second reply, or `CALL bash {"command":"ls"}` to
 make the model call a tool.
 
 ## Troubleshooting
 
-**`pi not found on PATH`.** Install Pi, or fix `PATH` for the shell that starts creampi.
+**creampi could not download its Pi and extensions.** It needs `github.com` and `registry.npmjs.org`. Check the network and
+start again; what was half done is started afresh. With a Pi of your own on `PATH`, creampi runs on that meanwhile.
+
+**An extension of mine is missing.** creampi loads its own set, not the extensions of Pi's settings. Add yours with
+`creampi extensions add PATH`, or see [Extensions](extensions.md#change-what-is-on).
 
 **Copying does nothing.** Run `creampi doctor`. Without `wl-copy` or `xclip` (Linux) or `pbcopy` (macOS), creampi uses
 the terminal clipboard escape (OSC 52). In tmux that needs `set -g set-clipboard on`. The toast says `copied (terminal clipboard)` when it

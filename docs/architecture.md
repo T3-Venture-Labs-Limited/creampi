@@ -13,14 +13,14 @@ runs as a child process in RPC mode, and everything crosses a process boundary a
               +----------+--------------------------------------+-----------------------------+
                          | stdin/stdout JSON lines              | Unix socket + token
                          v                                      v
-                  pi --mode rpc  <---- loads ---->  creampi-bridge.ts (optional extension)
+                  pi --mode rpc  <---- loads ---->  creampi-bridge.ts, then the extension set
 ```
 
 ## The pieces
 
 | Package | Job |
 |---------|-----|
-| `cmd/creampi` | The composition root: resolves the profile and session, takes the session lock, starts the bridge and Pi, builds the Bubble Tea program and forwards process, bridge, shell and crash events into the app |
+| `cmd/creampi` | The composition root: resolves the session, takes its lock, starts the bridge, opens the Bubble Tea program, starts Pi behind it (`piprocess.go`, `launch.go`) and forwards process, bridge, shell and crash events into the app |
 | `internal/rpc` | Starts Pi and talks to it. Frames stdout JSON, correlates responses to requests, forwards queued events, keeps a bounded tail of stderr and owns shutdown |
 | `internal/proc` | The life of one Pi child: tracks the active session and working folder, waits for `get_state` on start, restarts for a new session or fork, reports unexpected exits |
 | `internal/bridge` and `extension/` | The Go end of an optional Unix-socket protocol, and `creampi-bridge.ts`, the extension that speaks it. The extension is embedded in the binary and installed by `creampi install` |
@@ -28,7 +28,9 @@ runs as a child process in RPC mode, and everything crosses a process boundary a
 | `internal/ui/*` | Focused renderers and controls: `chat` (transcript list, tool rows, subagent cards, text selection), `editor`, `dialog`, `sidebar`, `layout`, `keys`, `theme`, `render` (Markdown, highlighting), `diffview` (diff lines, their two layouts and a git patch parser), `kitty` (images), `shellview` |
 | `internal/pi` | Pi's sessions, indexes and commands as creampi reads them |
 | `internal/lock` | Per-session sidecar locks |
-| `internal/profile` | Finds profiles and probes launcher scripts |
+| `internal/agentdir` | Pi's agent folder in use, and the key creampi files its secrets under |
+| `internal/pack` | The set of extensions creampi brings and the Pi they run on: the list (`Items`), the lock file with versions and checksums, the download (`Install`), and the arguments and variables Pi is started with (`Launch`) |
+| `internal/snapshot` | What a shell command changed: the state of the git repositories a session works in, taken before and after |
 | `internal/config`, `internal/settings`, `internal/overrides` | creampi's config, Pi's settings files, and session-only switches |
 | `internal/subagents`, `internal/agents` | Reads pi-subagents' run state for the fleet and its agent definitions for the Agents window |
 | `internal/openspec`, `internal/lens`, `internal/worktree`, `internal/mcp`, `internal/memfiles`, `internal/packages`, `internal/skills` | The data behind the workflow panels and settings |
@@ -39,8 +41,7 @@ runs as a child process in RPC mode, and everything crosses a process boundary a
 | `internal/harness`, `internal/fakepi` | Hermetic test support |
 | `internal/doctor`, `internal/install` | `creampi doctor` and `creampi install` |
 | `internal/langfuse` | The small client behind the annotate window: settings in the plugin's order and the address rule (https, or http on this machine), Basic auth, a 10-second timeout and no redirect, finding a turn's trace (observations list, the older trace list as a fallback), score configs, saving a score under a hashed id, comments and queues. It only runs when the user asks, and `Settings.Redact` hides its keys from the debug log |
-| `internal/guide`, `internal/report` | The `creampi` skill's text, filled from the build (version, commit, issue tracker, `internal/addons`) and written to the data folder, and the block `creampi doctor --report` prints (no process started: the packages import neither `os/exec` nor the network; secrets scrubbed by name, the home folder as `~`) |
-| `internal/addons` | The list of optional Pi extensions, which of them a profile has, and `creampi extensions install`: it runs Pi's own `pi install` for one profile, backs up that profile's `settings.json` first, and restores it if anything other than the `packages` list changed |
+| `internal/guide`, `internal/report` | The `creampi` skill's text, filled from the build (version, commit, issue tracker, `internal/pack`) and written to the data folder, and the block `creampi doctor --report` prints (no process started: the packages import neither `os/exec` nor the network; secrets scrubbed by name, the home folder as `~`) |
 
 ## Control flow
 
@@ -131,12 +132,12 @@ notes in the viewer's memory; closing the viewer turns the notes into a draft in
 
 ## Signing in and usage limits
 
-**Model calls go through the bridge.** Session titles and `/btw` side questions need a model with the profile's
+**Model calls go through the bridge.** Session titles and `/btw` side questions need a model with Pi's
 providers and sign-ins, including those an extension registers. The companion's `model.complete` feature runs
 `ctx.modelRegistry.streamSimple()` inside the running Pi and pushes the text so far as `model.delta` events to the one
 caller waiting for it (`bridge.Server.Complete`); nothing is added to the session. Side questions get Pi's own read-only
 tools (`createReadOnlyTools`), the secrets guard and value hiding. Without the feature creampi starts a separate Pi with no
-extensions, as before.
+extension but `extension/side-guard.ts`, which refuses creampi's state folder (the secrets, the log) to its read tools.
 
 **What fills the context** (`/context`, `app/contextview.go`) uses the companion's `context.sizes` feature. At each
 `before_agent_start` the companion records the size in characters of every context file (by path), every skill's advertised
@@ -193,18 +194,42 @@ only while the skill itself is still among `systemPromptOptions.skills`, so a se
 tab's `o`) loses the note with it. Pi's `skills` setting does not filter a skill an extension supplies (checked with Pi 1.3.0,
 1.4.0 and 1.5.0), so the Skills tab answers `u`, `p` and `enter` on this skill with a pointer to the *Agent guide* setting.
 
+## Starting
+
+The window never waits for Pi. `main` builds the model, calls `SetStarting` and runs the program; `piProcess.start` does the
+rest on its own goroutine: `planPi` decides which Pi runs and with which extensions (downloading creampi's own when they are
+missing, with progress as `StartingMsg`), `proc.Start` waits for Pi's `get_state` and the bridge's hello, and `StartedMsg` brings the
+backend. Until then `bootUpdate` (`app/starting.go`) handles keys and pastes for the prompt only and keeps every other message in
+order. A prompt sent early goes out when both the history and the commands have been read, because "/name" can only be told
+from a prompt when the commands are known. A failed start closes the window and `main` prints why.
+
+creampi's own set is loaded with `--no-extensions` and one `-e` per extension, the companion first. Pi's built-in extensions
+(MCP, code mode, tool search, llama.cpp) are named too, because `--no-extensions` would drop them; one the settings switch off stays off.
+Skills are named one by one (`--skill`) so a package does not bring skills nobody asked for. `PILENS_DATA_DIR` gives pi-lens a
+folder per project: with one folder for all it looks for every project on disk at each start, on Pi's only thread.
+
+## What shell commands change
+
+`internal/snapshot` keeps, for each git repository a session works in, the files that differ from HEAD and what they hold (up to
+256 KB each). The state before a command is the one taken after the previous tool, or at `agent_start`; a repository named for the first
+time in a command is read when the model has finished writing that command (`toolcall_end`). Reading at `tool_execution_start` would
+be too late: Pi runs the command as it says so. All of it runs on one goroutine in the order asked. A file that was clean before is read
+from the old HEAD, and files a command changed and committed in one go are found from the commits made since the first state.
+Paths that `edit` and `write` calls touched meanwhile are left out, because their rows show the diff. The result is put on the tool row
+(`ToolRow.SetChanges`) and in the turn's `TurnFiles` block; `Model.shellFiles` gives it back to rows made again from the session file.
+
 ## Secrets
 
-`internal/secrets` holds the profile's file (`Vault`: parse, patch-and-rename writes, change detection), the name rules, the
-redactor and the `Syncer` and `Broker` that talk to the extension. `cmd/creampi` builds the vault from the profile's key
-(`profile.Key`) and gives Pi's environment as a function (`proc.Spec.EnvFn`), read at every start, restart, crash recovery and
+`internal/secrets` holds the secrets file (`Vault`: parse, patch-and-rename writes, change detection), the name rules, the
+redactor and the `Syncer` and `Broker` that talk to the extension. `cmd/creampi` builds the vault from the agent folder's key
+(`agentdir.FolderKey`) and gives Pi's environment as a function (`proc.Spec.EnvFn`), read at every start, restart, crash recovery and
 fork; shell sessions get the same overlay. While Pi runs, the extension holds `process.env` equal to the complete set creampi
 sends (`env.sync`, after every bridge hello, joined to the hello barrier so a turn started by a notice cannot run before the
 variables are in, and after every change), remembering each variable's earlier value so a removed secret gives it back.
 `request_secret` (always registered) asks creampi over `secret.request`; the `Broker` applies the rules (name, one at a time,
 8 per session, declined after two refusals), asks the user through the secret field (`internal/ui/app/secretfield.go`), saves,
-syncs, and only then answers `set`. Messages for the UI that arrive before the program exists (the bridge's first greeting does, while Pi starts) wait in an
-outbox and are delivered in order once it runs; without that the extension would never get the secrets of a file that already
+syncs, and only then answers `set`. Messages for the UI that arrive before Pi is up (the bridge's first greeting does) wait in an
+outbox and are delivered in order after `StartedMsg`; without that the extension would never get the secrets of a file that already
 existed. The bridge server routes requests by method prefix (`shell.`, `secret.`), and a handler's
 context ends when its connection does, so a request left waiting on the user is cancelled with the connection.
 
@@ -232,7 +257,7 @@ template expansion. The Langfuse plugin records it as `input_actor` and tags the
   (`app/overlay.go`: usage, sign-in, pop-up) shrink in a fixed order, always leaving the mode line, and `dialog.FitHelp`
   shortens a help line from its middle. `TestEveryScreenFitsExactlyAtSmallSizes` renders every screen at many small sizes and
   checks rows, widths, the mode line and the way out.
-- **Extension updates** (`app/updatecheck.go`) trigger the existing `checkUpdates` early and on a timer; `/update` is
+- **Extension updates** (`app/updatecheck.go`; only when Pi runs with its own extensions) trigger the existing `checkUpdates` early and on a timer; `/update` is
   `runPkg(update all)`.
 
 ## Layout

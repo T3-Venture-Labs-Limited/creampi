@@ -2,7 +2,7 @@
 
 ## Project orientation
 
-Creampi is a Go terminal UI for the Pi coding agent. Pi remains the agent engine and runs as a child process in RPC mode; creampi owns presentation, session coordination, and optional companion-extension features. The Go module requires Go 1.27, with Go 1.27.3 pinned by mise.
+Creampi is a complete, opinionated version of the Pi coding agent: a Go terminal UI that brings the Pi it runs on and a fixed set of extensions. Pi remains the agent engine and runs as a child process in RPC mode; creampi owns presentation, session coordination, the choice of Pi and extensions, and companion-extension features. The Go module requires Go 1.27, with Go 1.27.3 pinned by mise.
 
 ## Commands
 
@@ -18,7 +18,7 @@ mise exec -- make install # copy bin/creampi to ~/.local/bin/creampi
 scripts/install.sh        # what a user runs: build (or download), install, doctor
 ```
 
-`bin/creampi install` is the application installer documented in the README. It installs the binary and embedded extension under the user's creampi locations without changing Pi settings or sessions. `creampi doctor` is a static environment check and does not start Pi. `creampi extensions` lists the optional Pi extensions per profile and installs them into one profile through `pi install`, with a settings backup and rollback (`internal/addons`).
+`bin/creampi install` is the application installer documented in the README. It installs the binary and embedded extension under the user's creampi locations and downloads the pinned Pi and extensions there (`internal/pack`), without changing Pi settings or sessions. `creampi doctor` is a static environment check and does not start Pi. `creampi extensions` lists the set, switches items and adds the user's own paths, all in creampi's `config.json`.
 
 For a manual, isolated UI check, build first and use:
 
@@ -26,14 +26,15 @@ For a manual, isolated UI check, build first and use:
 scripts/live-env.sh run
 ```
 
-This creates a throwaway Pi profile and runs a local fake model. `LIVE_MEMORY=1`, `LIVE_SESSIONS=1`, `LIVE_SUBAGENTS=1`, and `LIVE_COPY=1` select the script's documented optional fixtures. Use `scripts/live-env.sh down` afterward; `reset` removes its scratch profile.
+This creates a throwaway Pi profile and runs a local fake model. `LIVE_PACK=1` runs it with creampi's own Pi and extensions; without it the Pi on `PATH` runs. `LIVE_MEMORY=1`, `LIVE_SESSIONS=1`, `LIVE_SUBAGENTS=1`, and `LIVE_COPY=1` select the script's documented optional fixtures. Use `scripts/live-env.sh down` afterward; `reset` removes its scratch profile.
 
 ## Architecture and control flow
 
-- `cmd/creampi/main.go` is the composition root. It resolves sessions, acquires the session lock, starts the bridge and Pi runner, creates the Bubble Tea program, and forwards process, bridge, shell, and crash events into the app.
+- `cmd/creampi/main.go` is the composition root. It resolves sessions, acquires the session lock, starts the bridge, opens the Bubble Tea program, starts Pi behind the open window, and forwards process, bridge, shell, and crash events into the app.
 - `internal/rpc/` starts and communicates with Pi. `Client` frames Pi stdout JSON, correlates RPC responses, forwards queued events, captures a bounded stderr tail, and owns shutdown. Keep Pi's stdout protocol-clean.
 - `internal/proc/` owns the lifecycle of one Pi child process. It tracks the active session and working directory, waits for `get_state` on startup, restarts sessions/forks, and reports unexpected exits.
 - `internal/bridge/` is the Go endpoint of the optional Unix-socket protocol for `extension/creampi-bridge.ts`, which is embedded into the binary by `extension/embed.go`. The bridge is capability-based: UI/backend code must continue working when no extension is connected.
+- `internal/pack/` is the set of extensions creampi brings and the Pi they run on: versions, checksums, download and launch arguments.
 - `internal/ui/app/` is the Bubble Tea model and its backend boundary. `Backend` lets UI tests use a fake backend instead of Pi; `RunnerBackend` adapts Pi RPC, locks, the runner, and bridge features. Other `internal/ui/` packages contain the focused renderers and controls.
 - Domain packages under `internal/` handle Pi sessions and indexes (`pi/`), session locks (`lock/`), configuration (`config/`), shell sessions (`shell/`, `shelltool/`), settings, skills/packages, MCP, OpenSpec, worktrees, subagents, and install/doctor support.
 
@@ -41,6 +42,7 @@ Primary event path: Pi stdout → `rpc.Client.Events()` → the runner's `OnClie
 
 ## Important implementation constraints
 
+- The window opens before Pi is ready: nothing in `main` may wait for Pi before `prog.Run`, and until `StartedMsg` the model has no backend (`app/starting.go`).
 - Pi is started with `--mode rpc` and creampi excludes Pi's `interactive_shell`; do not treat Pi as an in-process library.
 - Session-changing operations must keep the runner's tracked session state and the session lock synchronized. Follow `RunnerBackend`'s existing `Sync`, `follow`, and lock-switching paths instead of issuing a bare session-changing RPC call.
 - The extension is loaded only for creampi-launched Pi sessions. It must never write to stdout because stdout is Pi's RPC stream, and it must not expose `CREAMPI_SOCK` or `CREAMPI_TOKEN` to tools or subagent children.
@@ -69,7 +71,7 @@ Read Pi's own documentation, installed with Pi, before altering an integration w
 
 ## Nothing here may depend on one person's machine
 
-creampi is used by more than its author. Do not hard-code a home folder, a user name, a branch prefix, a provider or model preference, a profile name, or an extension that only one setup has. Defaults are neutral and every personal choice is a key in `config.json` (see `docs/configuration.md`). Test fixtures use neutral names. Tests that need a real Pi package find it with `harness.InstalledPackage` and skip when it is absent. Features that need an optional Pi extension must work, and say so, without it; the list of optional extensions is `internal/addons`.
+creampi is used by more than its author. Do not hard-code a home folder, a user name, a branch prefix, or a provider or model preference. creampi has opinions (which extensions it brings, how a turn is shown), but they must be right for every user: a personal choice is a key in `config.json` (see `docs/configuration.md`). Test fixtures use neutral names. Tests that need a real Pi package find it with `harness.InstalledPackage` and skip when it is absent. A feature that shows an extension's work must work, and say so, when that extension is off (`creampi extensions off NAME`) or the user runs their own Pi (`extensions.source`); the set is `internal/pack`.
 
 ## Platforms
 
