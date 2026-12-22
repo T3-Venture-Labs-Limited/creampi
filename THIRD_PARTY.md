@@ -20,6 +20,23 @@ creampi is built on these libraries. Crush is studied for design only; none of i
 | github.com/lucasb-eyer/go-colorful, mattn/go-runewidth, rivo/uniseg, clipperhouse/{displaywidth,uax29} | MIT |
 | github.com/muesli/cancelreader, xo/terminfo, dlclark/regexp2/v2 | MIT |
 
+## Downloaded by creampi
+
+creampi does not contain these. It downloads them from their own publishers (GitHub releases and the npm registry) to the
+user's computer, unchanged, with their licence files.
+
+| Program or package | Licence |
+|---|---|
+| [Pi](https://github.com/earendil-works/pi) | MIT |
+| pi-subagents, pi-lens, pi-memory, @vanillagreen/pi-session-manager, @parallel-web/pi-extension, @ff-labs/pi-fff | MIT |
+| @gotgenes/pi-anthropic-auth, @ogulcancelik/pi-session-recall, @dietrichgebert/ponytail | MIT |
+| Their dependencies | listed with versions in `internal/pack/files/pack-lock.json` |
+
+## Contained in creampi
+
+`internal/pack/files/tracing/` is a modified copy of the [Langfuse plugin for Pi](https://github.com/langfuse/pi-observability-plugin)
+(MIT, Copyright (c) 2026 Langfuse GmbH; the licence is in that folder).
+
 ## Fonts and artwork
 
 - The name in `assets/brand/social.svg` (and `social.png`) is drawn as outlines of

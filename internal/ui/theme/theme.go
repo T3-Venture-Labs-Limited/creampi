@@ -152,6 +152,35 @@ func Contrast(a, b color.Color) float64 {
 	return (la + 0.05) / (lb + 0.05)
 }
 
+// The least contrast with the background of each level of text under the main one. Tool output is read, summaries and
+// hints are glanced at, and line numbers only have to be found.
+const (
+	minSubtle = 4.5
+	minMuted  = 3.6
+	minFaint  = 2.8
+)
+
+// readable moves c towards the brighter colour until it stands out from bg by at least want, or as far as that colour goes.
+func readable(c, brighter, bg color.Color, want float64) color.Color {
+	for k := 0; k <= 10; k++ {
+		if m := blend(c, brighter, float64(k)/10); Contrast(m, bg) >= want {
+			return m
+		}
+	}
+	return blend(brighter, bg, 0.12) // the brighter colour is itself faint: stay a step under it
+}
+
+// blend is a with b laid over it at strength t: 0 is a, 1 is b.
+func blend(a, b color.Color, t float64) color.Color {
+	if t <= 0 {
+		return a
+	}
+	ar, ag, ab, _ := a.RGBA()
+	br, bg, bb, _ := b.RGBA()
+	m := func(x, y uint32) uint8 { return uint8(float64(x>>8)*(1-t) + float64(y>>8)*t + 0.5) }
+	return color.RGBA{R: m(ar, br), G: m(ag, bg), B: m(ab, bb), A: 255}
+}
+
 // Hex renders a colour as "#rrggbb" (Glamour style files want strings).
 func Hex(c color.Color) string {
 	r, g, b, _ := c.RGBA()

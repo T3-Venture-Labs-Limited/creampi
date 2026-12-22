@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/T3-Venture-Labs-Limited/creampi/internal/addons"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/guide"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/harness"
+	"github.com/T3-Venture-Labs-Limited/creampi/internal/pack"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/pi"
 )
 
@@ -25,7 +25,7 @@ func guideLive(t *testing.T, on bool) *live {
 			if !on {
 				return nil
 			}
-			dir, err := guide.Write(filepath.Join(e.Root, "data"), guide.Facts{Version: "e2e", Addons: addons.Catalog()})
+			dir, err := guide.Write(filepath.Join(e.Root, "data"), guide.Facts{Version: "e2e", Items: pack.Items()})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -55,7 +55,7 @@ func TestE2ETheCreampiSkillAndPromptSectionAreInASessionCreampiStarts(t *testing
 	if strings.Contains(sys, "## Reporting a creampi bug") || strings.Contains(sys, "gh issue create") {
 		t.Error("the skill's body is sent with every request")
 	}
-	if n := len(strings.Split(sys[strings.Index(strings.ToLower(sys), guideMarker)-200:], "creampi, a terminal front end")); n != 2 {
+	if n := len(strings.Split(sys[strings.Index(strings.ToLower(sys), guideMarker)-200:], "creampi, a version of Pi")); n != 2 {
 		t.Errorf("the section is in the prompt %d times", n-1)
 	}
 	// the context view counts it among the sections
@@ -108,7 +108,7 @@ func TestE2ETheSectionGoesWhenTheSkillIsNotLoaded(t *testing.T) {
 		// --no-skills turns off discovery; a skill an extension supplies is still loaded, so both are there, never one
 		l := newLive(t, liveOpt{
 			env: func(e *harness.Env) []string {
-				dir, _ := guide.Write(filepath.Join(e.Root, "data"), guide.Facts{Version: "e2e", Addons: addons.Catalog()})
+				dir, _ := guide.Write(filepath.Join(e.Root, "data"), guide.Facts{Version: "e2e", Items: pack.Items()})
 				return []string{"CREAMPI_SKILL_DIR=" + dir}
 			},
 		})
@@ -220,7 +220,7 @@ func TestE2ESideQuestionsAndTitlesDoNotCarryTheSection(t *testing.T) {
 	l := newLive(t, liveOpt{
 		skills: true, titles: true,
 		env: func(e *harness.Env) []string {
-			dir, _ := guide.Write(filepath.Join(e.Root, "data"), guide.Facts{Version: "e2e", Addons: addons.Catalog()})
+			dir, _ := guide.Write(filepath.Join(e.Root, "data"), guide.Facts{Version: "e2e", Items: pack.Items()})
 			return []string{"CREAMPI_SKILL_DIR=" + dir}
 		},
 	})

@@ -63,6 +63,7 @@ func (m *Model) openHistoryNow(raw []json.RawMessage) tea.Cmd {
 	start := cut(raw, max(len(raw)-historyTail, 0))
 	items := itemsFromHistory(raw[start:], start, m.factory())
 	cleared := m.clearThumbs()
+	m.keepShellFiles(items)
 	m.list.Reset(items)
 	m.foldTurns()
 
@@ -99,6 +100,7 @@ func (m *Model) onBatch(msg histBatchMsg, raw []json.RawMessage) tea.Cmd {
 	if msg.gen != m.histGen {
 		return nil
 	}
+	m.keepShellFiles(msg.items)
 	m.list.Prepend(msg.items...)
 	m.foldTurns()
 	if msg.next == 0 {

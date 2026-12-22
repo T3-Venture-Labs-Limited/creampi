@@ -8,6 +8,8 @@
 # Set LIVE_SESSIONS=1 to load pi-session-manager (live-session claims, /sessions).
 # Set LIVE_SUBAGENTS=1 to load pi-subagents (fleet panel checks).
 # Set LIVE_MEMORY=1 to load pi-memory (read-only package path) so quitting shows "saving memory…".
+# Set LIVE_PACK=1 to run with creampi's own Pi and extensions, as a user does (downloaded once into LIVE_PACK_DIR, default
+#   $ROOT/data); without it the Pi of your PATH runs with the throwaway profile's packages, which most checks want.
 # Set LIVE_TMUX=1 to keep $TMUX and $TMUX_PANE (env -i drops them), for checks that open a tmux pane.
 # Set LIVE_PI=/path/to/pi to run another pi than the one mise or PATH gives (a wrapper that fakes `pi update --self`).
 # Set CREAMPI_BIN=/path/to/creampi to run another build than bin/creampi (a before-and-after comparison).
@@ -53,6 +55,12 @@ J
   echo '{"defaultProvider":"fake","defaultModel":"fake-1","packages":'"$pk"'}' > "$ROOT/agent/settings.json"
   fi
   
+  mkdir -p "$ROOT/config/creampi"
+  [ -s "$ROOT/config/creampi/config.json" ] || echo '{}' > "$ROOT/config/creampi/config.json"
+  python3 - "$ROOT/config/creampi/config.json" "${LIVE_PACK:-0}" <<'P'
+import json,sys
+p=sys.argv[1]; d=json.load(open(p)); d.setdefault("extensions",{})["source"]="creampi" if sys.argv[2]=="1" else "pi"; json.dump(d,open(p,"w"))
+P
   if ! [ -s "$ROOT/fake.pid" ] || ! kill -0 "$(cat "$ROOT/fake.pid")" 2>/dev/null; then
     mkdir -p "$ROOT/reqs"
     
@@ -78,7 +86,7 @@ run() {
     MISE_DATA_DIR="$HOME/.local/share/mise" MISE_STATE_DIR="$HOME/.local/state/mise" \
     MISE_CONFIG_DIR="$HOME/.config/mise" MISE_CACHE_DIR="$HOME/.cache/mise" \
     HOME="$home" XDG_CONFIG_HOME="$ROOT/config" XDG_STATE_HOME="$ROOT/state" XDG_CACHE_HOME="$ROOT/cache" \
-    XDG_RUNTIME_DIR="$ROOT/run" TMPDIR="$ROOT" PI_CODING_AGENT_DIR="$ROOT/agent" PI_MEMORY_DIR="$ROOT/memory" PI_SUBAGENTS_TEMP_ROOT="$ROOT/subagents" PI_OFFLINE=1 CREAMPI_TIMING="${CREAMPI_TIMING:-}" \
+    XDG_RUNTIME_DIR="$ROOT/run" TMPDIR="$ROOT" PI_CODING_AGENT_DIR="$ROOT/agent" PI_MEMORY_DIR="$ROOT/memory" PI_SUBAGENTS_TEMP_ROOT="$ROOT/subagents" PI_OFFLINE=1 CREAMPI_TIMING="${CREAMPI_TIMING:-}" CREAMPI_DATA="${LIVE_PACK_DIR:-$ROOT/data}" \
     "${CREAMPI_BIN:-$HERE/bin/creampi}" "$@"
 }
 # plain: run the real pi (not creampi) in the same throwaway profile, to see what plain Pi reads.

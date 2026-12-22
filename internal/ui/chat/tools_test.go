@@ -183,7 +183,7 @@ func TestEditDiffUsesPiDiffWithLineNumbersAndColours(t *testing.T) {
 	// additions and deletions carry different colours
 	add := lineWith(strings.Split(raw, "\n"), "x := 2")
 	del := lineWith(strings.Split(raw, "\n"), "x := 1")
-	if add == "" || del == "" || colourOf(add) == colourOf(del) {
+	if add == "" || del == "" || tintOf(add) == "" || tintOf(add) == tintOf(del) {
 		t.Fatalf("add/del colours not distinct:\nadd=%q\ndel=%q", add, del)
 	}
 	golden.RequireEqual(t, plain(r.Render(60, &e.st, true)))
@@ -511,4 +511,13 @@ func TestSearchRowsSummariseCountsAndGroupMatchesByFile(t *testing.T) {
 	if h := rows(bad, false); !strings.Contains(h, "regex parse error") {
 		t.Errorf("error hidden:\n%s", h)
 	}
+}
+
+// tintOf is the first background colour code of a line.
+func tintOf(line string) string {
+	i := strings.Index(line, "\x1b[48;2;")
+	if i < 0 {
+		return ""
+	}
+	return line[i : i+strings.IndexByte(line[i:], 'm')]
 }

@@ -8,7 +8,7 @@ labels: bug
 
 **Steps to reproduce**
 
-**`creampi doctor --report` output** (run `creampi doctor --report --profile NAME` for the profile you use, and paste the whole block: it holds the versions, your system and terminal, and what doctor finds; read it first, it hides your secrets and home folder but not everything)
+**`creampi doctor --report` output** (run it and paste the whole block: it holds the versions, your system and terminal, and what doctor finds; read it first, it hides your secrets and home folder but not everything)
 
 ```
 ```

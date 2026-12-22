@@ -258,7 +258,7 @@ func buildContext(d ctxData) ctxView {
 	case d.Support == ContextNoBridge:
 		header("System prompt, context file and tool sizes need creampi's companion extension, which is not connected.")
 	case d.Support == ContextOldBridge:
-		header("The companion extension is older than this creampi and cannot report sizes: run `creampi install`, then restart.")
+		header("The companion extension is older than this creampi and cannot report sizes: quit creampi and start it again.")
 	case d.SizesErr != "":
 		header("The companion did not answer: " + d.SizesErr)
 	case !seen:

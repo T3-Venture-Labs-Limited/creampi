@@ -32,6 +32,8 @@ func Title(it Item) string {
 		return "Notice"
 	case *TurnSummary:
 		return "Tool calls"
+	case *TurnFiles:
+		return "Files changed"
 	case *Bash:
 		return "Command"
 	}

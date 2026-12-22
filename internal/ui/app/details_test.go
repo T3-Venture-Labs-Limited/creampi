@@ -25,7 +25,6 @@ func panelModel(w, h, n int) *Model {
 	m.sidebarShown = false
 	m.Resize(w, h)
 	m.sessionName = "Fix login redirect loop"
-	m.profile = "work"
 	conversation(m, 3)
 	var files []gitdiff.File
 	for i := 0; i < n; i++ {
@@ -74,7 +73,7 @@ func TestTheDetailsPanelAtTheUsualSizeIsTenRowsOfTotals(t *testing.T) {
 		t.Errorf("the upper band ends with the hint to close: %q", panel[0])
 	}
 	text := strings.Join(panel, "\n")
-	for _, want := range []string{"Fix login redirect loop", "creampi v", "work", "ponytail: full", "langfuse ✓",
+	for _, want := range []string{"Fix login redirect loop", "creampi v", "ponytail: full", "langfuse ✓",
 		"Changes", "/diff", "Diagnostics", "/problems", "Skills", "/skills",
 		"5 errors", "10 warnings", "20 loaded", "5 off", "12 from the project", "32 changed", "1 new", "1 deleted"} {
 		if !strings.Contains(text, want) {
@@ -108,12 +107,12 @@ func TestTheDetailsPanelIsAsTallWithOneChangedFileAsWithThirtyFour(t *testing.T)
 
 func TestTheDetailsPanelTakesTheHeadersPlaceAndTheHeaderComesBack(t *testing.T) {
 	m := panelModel(100, 30, 3)
-	if first := strings.Split(screen(m), "\n")[0]; !strings.HasPrefix(first, "╱╱╱╱") || strings.Contains(first, "work") {
+	if first := strings.Split(screen(m), "\n")[0]; !strings.HasPrefix(first, "╱╱╱╱") || strings.Contains(first, "Fix login redirect loop") {
 		t.Errorf("no header row while the panel is open: %q", first)
 	}
 	m.detailsOpen = false
 	first := strings.Split(screen(m), "\n")[0]
-	if !strings.Contains(first, "work") || !strings.Contains(first, "ctrl+d open") {
+	if !strings.Contains(first, "Fix login redirect loop") || !strings.Contains(first, "ctrl+d open") {
 		t.Errorf("the header is back: %q", first)
 	}
 }
@@ -121,7 +120,7 @@ func TestTheDetailsPanelTakesTheHeadersPlaceAndTheHeaderComesBack(t *testing.T) 
 func TestTheDetailsPanelRepeatsNothingTheModeLineShows(t *testing.T) {
 	m := panelModel(100, 30, 3)
 	m.branch = "feature/x"
-	m.cost, m.hasCost, m.hasTPS, m.tps = 4.12, true, true, 48
+	m.cost, m.hasCost, m.rate.has, m.rate.tps = 4.12, true, true, 48
 	panel := strings.Join(panelRows(m, layout.DetailsRows), "\n")
 	for _, not := range []string{"/home/u/creampi", "feature/x", "Fake One", "$4.12", "48 tok/s", "high", "%"} {
 		if strings.Contains(panel, not) {
@@ -143,8 +142,8 @@ func TestTheDetailsPanelOnA40By10TerminalIsFiveRowsWithTheTotalsOnOneLineAndNoLo
 	if strings.Contains(text, "████") {
 		t.Errorf("no logo:\n%s", text)
 	}
-	if !strings.Contains(rows[1], "Fix login redirect loop") || !strings.Contains(rows[2], "creampi v") || !strings.Contains(rows[2], "work") {
-		t.Errorf("the name, then the version and profile:\n%s", text)
+	if !strings.Contains(rows[1], "Fix login redirect loop") || !strings.Contains(rows[2], "creampi v") {
+		t.Errorf("the name, then the version:\n%s", text)
 	}
 	if !strings.Contains(rows[3], "32 changed") || !strings.Contains(rows[3], "5 errors") || !strings.Contains(rows[3], "20 loaded") {
 		t.Errorf("the totals on one line:\n%s", text)
@@ -202,7 +201,7 @@ func TestAHeaderThatIsQuietShowsNoCountsAndOneShellSessionShowsItsCount(t *testi
 	m := panelModel(100, 30, 3)
 	m.detailsOpen = false
 	quiet := strings.Split(screen(m), "\n")[0]
-	if strings.Contains(quiet, "shell") || !strings.Contains(quiet, "work") || !strings.Contains(quiet, "Fix login redirect loop") {
+	if strings.Contains(quiet, "shell") || !strings.Contains(quiet, "Fix login redirect loop") {
 		t.Errorf("quiet: %q", quiet)
 	}
 	m2, _ := listModel(t)

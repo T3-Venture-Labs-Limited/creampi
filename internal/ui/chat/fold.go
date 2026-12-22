@@ -68,14 +68,18 @@ func (s *TurnSummary) CopyText() string { return s.Text() }
 // and its tool rows are followed by the assistant's text; a turn that is still going,
 // or with a failed tool, stays as it is. What folds is the tool rows, the notes the agent wrote
 // between them and the reasoning between the first tool and the answer: the turn reads as its
-// prompt, one line of work and its answer. Folding is only how the transcript is drawn:
+// prompt, one line of work, the files it changed (TurnFiles) and its answer. A turn that does not fold gets the files
+// too. Folding is only how the transcript is drawn:
 // the rows are still there, and expanding the summary shows them.
 func (l *List) FoldTurns() int {
 	type plan struct {
 		at      int
-		summary *TurnSummary
+		summary *TurnSummary // nil when only the files are shown
+		files   *TurnFiles
+		filesAt int
 	}
 	var plans []plan
+	folded := 0
 	start := 0
 	flush := func(end int) {
 		var rows []*ToolRow
@@ -101,6 +105,20 @@ func (l *List) FoldTurns() int {
 		if answer < 0 {
 			return
 		}
+		p := plan{at: -1, filesAt: answer}
+		if len(rows) >= 2 && !hasFiles(l.items[start:end]) { // one call says it all in its own row
+			if files := editsOf(l.items[start:answer]); len(files) > 0 {
+				p.files = &TurnFiles{id: "files:" + rows[0].ID(), files: files, clock: rows[0].clock, hl: rows[0].hl, summary: l.fold[rows[0].ID()]}
+			}
+		}
+		defer func() {
+			if p.summary != nil || p.files != nil {
+				if p.summary != nil && p.files != nil {
+					p.files.summary = p.summary.id
+				}
+				plans = append(plans, p)
+			}
+		}()
 		s := &TurnSummary{}
 		order := map[string]int{}
 		var counts []nameCount
@@ -152,7 +170,7 @@ func (l *List) FoldTurns() int {
 		s.id = "fold:" + l.items[at].ID()
 		sort.SliceStable(counts, func(a, b int) bool { return counts[a].n > counts[b].n })
 		s.counts = counts
-		plans = append(plans, plan{at: at, summary: s})
+		p.at, p.summary = at, s
 	}
 	for i, it := range l.items {
 		if t, ok := it.(*TextItem); ok && t.User {
@@ -163,20 +181,37 @@ func (l *List) FoldTurns() int {
 	flush(len(l.items))
 	for i := len(plans) - 1; i >= 0; i-- { // last first, so earlier positions stay valid
 		p := plans[i]
+		if p.files != nil { // it comes after the rows, so putting it in first leaves p.at right
+			l.insert(p.filesAt, p.files)
+		}
+		if p.summary == nil {
+			continue
+		}
+		folded++
 		l.insert(p.at, p.summary)
 		l.setFold(p.summary.ID(), p.summary.members)
 	}
 	if len(plans) > 0 {
 		l.Changed()
 	}
-	return len(plans)
+	return folded
 }
 
-// UnfoldAll removes every summary and shows the rows it hid.
+func hasFiles(items []Item) bool {
+	for _, it := range items {
+		if _, ok := it.(*TurnFiles); ok {
+			return true
+		}
+	}
+	return false
+}
+
+// UnfoldAll removes every summary and file block and shows the rows it hid.
 func (l *List) UnfoldAll() {
 	var ids []string
 	for _, it := range l.items {
-		if _, ok := it.(*TurnSummary); ok {
+		switch it.(type) {
+		case *TurnSummary, *TurnFiles:
 			ids = append(ids, it.ID())
 		}
 	}

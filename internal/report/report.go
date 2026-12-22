@@ -1,5 +1,5 @@
 // Package report builds the block of facts a bug report needs: versions, the system, the terminal, what doctor finds
-// for the profile and which optional extensions it has, and, only when asked, the end of creampi's debug log. It
+// and which extensions it runs with, and, only when asked, the end of creampi's debug log. It
 // starts no process and changes nothing, and it hides every secret value of the profile (by its name) and the home
 // folder (as ~) in everything it prints.
 package report
@@ -25,10 +25,9 @@ type Input struct {
 	GOOS      string // "" is runtime.GOOS
 	GOARCH    string // "" is runtime.GOARCH
 	Getenv    func(string) string
-	Profile   string // the profile's name, "" when none was named
 	AgentDir  string
-	Findings  []Line // doctor's findings for the profile
-	Optional  []Line // the optional extensions: found or not
+	Findings  []Line // doctor's findings
+	Optional  []Line // Pi and the extensions creampi runs with
 	Log       []string
 	WithLog   bool
 	Home      string
@@ -63,13 +62,8 @@ func Build(in Input) string {
 	if env("TMUX") != "" {
 		w("- tmux: %s", tmuxVersion(env))
 	}
-	profile := in.Profile
-	if profile == "" {
-		profile = "(not named)"
-	}
-	w("- Profile: %s", profile)
 	w("")
-	w("**Findings for this profile**")
+	w("**Findings**")
 	w("```")
 	for _, f := range in.Findings {
 		w("%-5s %-11s %s", f.Level, f.Name, f.Text)
@@ -77,7 +71,7 @@ func Build(in Input) string {
 	w("```")
 	if len(in.Optional) > 0 {
 		w("")
-		w("**Optional extensions**")
+		w("**Extensions**")
 		w("```")
 		for _, f := range in.Optional {
 			w("%-11s %s", f.Name, f.Text)

@@ -351,7 +351,7 @@ func TestProfileFindingsReadTheProfile(t *testing.T) {
 	if len(fs) != 2 || !strings.Contains(strings.Join(ids, " "), "pkg.missing.../../gone/pi-thing") || !strings.Contains(strings.Join(ids, " "), "subagents.login.pi-example-auth") {
 		t.Fatalf("%v", ids)
 	}
-	if len(info) != 1 || !strings.Contains(info[0], "tracing is not installed") {
+	if len(info) != 1 || !strings.Contains(info[0], "tracing is off") {
 		t.Fatalf("%v", info)
 	}
 	if _, info := profileFindings(settings.Load(agent, t.TempDir()), true); len(info) != 0 {

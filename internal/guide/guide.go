@@ -1,6 +1,6 @@
 // Package guide writes the `creampi` skill: the text that tells an agent it runs in creampi and how to update, extend and
 // report problems the creampi way. The text is written for the build that runs, so every fact in it (the version, the
-// issue tracker, the optional extensions) comes from the build.
+// issue tracker, the extensions) comes from the build.
 package guide
 
 import (
@@ -12,7 +12,7 @@ import (
 	"strings"
 	"text/template"
 
-	"github.com/T3-Venture-Labs-Limited/creampi/internal/addons"
+	"github.com/T3-Venture-Labs-Limited/creampi/internal/pack"
 )
 
 //go:embed skill.tmpl
@@ -33,7 +33,7 @@ type Facts struct {
 	Version string
 	Commit  string // the commit the build was made from, when known
 	Tracker string // owner/repo of the issue tracker; "" means the official repository
-	Addons  []addons.Addon
+	Items   []pack.Item
 }
 
 func (f Facts) data() map[string]any {
@@ -41,7 +41,7 @@ func (f Facts) data() map[string]any {
 	if tracker == "" {
 		tracker = DefaultTracker
 	}
-	return map[string]any{"Version": f.Version, "Commit": f.Commit, "Tracker": tracker, "Addons": f.Addons, "Headings": BugHeadings}
+	return map[string]any{"Version": f.Version, "Commit": f.Commit, "Tracker": tracker, "Items": f.Items, "Headings": BugHeadings}
 }
 
 // Skill is the text of SKILL.md for a build.

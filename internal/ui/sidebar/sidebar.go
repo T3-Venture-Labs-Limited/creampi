@@ -43,13 +43,13 @@ type Section struct {
 	Entries []Entry
 }
 
-// Line is one of the session's lines under its name: the worktree, the profile's health.
+// Line is one of the session's lines under its name: the worktree, the setup's health.
 type Line struct {
 	Text string
 	Warn bool // drawn in the warning colour
 	// Kind colours the line by severity (KindError red, KindWarning yellow); KindNone leaves it to Warn.
 	Kind Kind
-	// Ref makes the line selectable: Enter on it does what the ref says (the profile's health window).
+	// Ref makes the line selectable: Enter on it does what the ref says (the setup's health window).
 	Ref string
 }
 
@@ -98,9 +98,8 @@ type Data struct {
 	Tall    bool      // screen is at least 40 rows: the banner shows the logo, else the name on one line
 	Look    logo.Look // how the logo is drawn: for a light or a dark background, with or without colour
 	Version string    // shown beside the logo
-	Profile string    // the Pi profile creampi runs under, shown beside the logo
 	Title   string
-	// Lines are the session's lines under its name (the worktree, the profile's health). Nothing the
+	// Lines are the session's lines under its name (the worktree, the setup's health). Nothing the
 	// mode line shows is here: not the folder, the branch, the model, the context use or the cost.
 	Lines    []Line
 	Sections []Section
@@ -259,20 +258,15 @@ func build(d Data, width int, st *theme.Styles) (lines []string, marks []int) {
 const bannerGap = 3
 
 // banner is the top of the sidebar: a band of slashes, a blank row, the logo with creampi, the
-// profile and the version beside its second to fourth rows, a blank row, and a band again. It is
-// the same at both sidebar widths. On a short screen it is the name in colour, and the profile and
-// the version on the next row.
+// version beside its second and third rows, a blank row, and a band again. It is the same at both
+// sidebar widths. On a short screen it is the name in colour, and the version on the next row.
 func banner(d Data, inner int, st *theme.Styles) []string {
 	ver := ""
 	if d.Version != "" {
 		ver = "v" + strings.TrimPrefix(d.Version, "v")
 	}
-	prof := d.Profile
-	if prof == "" {
-		prof = "default"
-	}
 	if !d.Tall || inner < logo.Width+bannerGap+10 {
-		return []string{theme.Gradient("creampi", st.T.Primary, st.T.Secondary, false), st.Faint.Render(strings.TrimSpace(prof + "  " + ver))}
+		return []string{theme.Gradient("creampi", st.T.Primary, st.T.Secondary, false), st.Faint.Render(ver)}
 	}
 	room := inner - logo.Width - bannerGap
 	band := st.Faint.Render(strings.Repeat("╱", inner))
@@ -282,8 +276,7 @@ func banner(d Data, inner int, st *theme.Styles) []string {
 	}
 	rows := logo.Beside(d.Look, [3]string{
 		st.Base.Bold(true).Render("creampi"),
-		st.Primary.Bold(true).Render(ansi.Truncate(prof, room, "…")),
-		st.Faint.Render(ansi.Truncate(ver, room, "…")),
+		st.Faint.Render(ansi.Truncate(ver, room, "…")), "",
 	}, bannerGap)
 	out := []string{band, ""}
 	out = append(out, rows...)

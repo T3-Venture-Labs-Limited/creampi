@@ -26,6 +26,8 @@ type Agent struct {
 
 // Options say where to look. Set carries both settings layers.
 type Options struct {
+	// Dir is the pi-subagents that is loaded, when it is not one of the packages in the settings.
+	Dir      string
 	Home     string
 	AgentDir string
 	Cwd      string
@@ -78,12 +80,17 @@ func Discover(o Options) Result {
 		return res
 	}
 	pkgs := packages.List(set)
+	if o.Dir != "" {
+		res.Installed, res.Dir, res.Version = true, o.Dir, packageVersion(o.Dir)
+	}
 	var pkgAgentDirs []string
 	for _, p := range pkgs {
 		name, _, isNPM := packages.NPMName(p.Source)
 		// pi-subagents may also be a folder package (a checkout, or a path in settings): its name is in package.json
 		if p.Installed && (isNPM && name == "pi-subagents" || p.Name == "pi-subagents") {
-			res.Installed, res.Version, res.Dir = true, p.Version, p.Dir
+			if o.Dir == "" {
+				res.Installed, res.Version, res.Dir = true, p.Version, p.Dir
+			}
 			continue
 		}
 		if p.Installed {
@@ -309,4 +316,13 @@ func loadDir(dir, source string, isExcluded func(string) bool) []Agent {
 		return nil
 	})
 	return out
+}
+
+func packageVersion(dir string) string {
+	var p struct {
+		Version string `json:"version"`
+	}
+	b, _ := os.ReadFile(filepath.Join(dir, "package.json"))
+	_ = json.Unmarshal(b, &p)
+	return p.Version
 }

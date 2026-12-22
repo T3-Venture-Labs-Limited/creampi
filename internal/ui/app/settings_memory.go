@@ -152,7 +152,7 @@ func (m *Model) memoryPane() []string {
 			case m.mem.haveInj && m.mem.injected.Shape == "":
 				return []string{"Nothing has been sent yet in this session.", "", "Send a message, then look again."}
 			case m.mem.haveInj && !m.hasMemoryExtension():
-				return []string{"pi-memory is not loaded in this profile, so no memory is added to requests.", "", "creampi extensions install memory adds it."}
+				return []string{"Memory is off, so none is added to requests.", "", "creampi extensions on memory switches it on."}
 			}
 			return []string{"No memory was sent in the last request.", "", "Send a message, then look again."}
 		}

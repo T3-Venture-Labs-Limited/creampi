@@ -29,8 +29,6 @@ type File struct {
 	FoldTurns *bool `json:"foldTurns"`
 	// Cursor is how the prompt's cursor looks.
 	Cursor CursorConfig `json:"cursor"`
-	// Profiles names Pi profiles creampi cannot find by itself (see internal/profile).
-	Profiles map[string]ProfileEntry `json:"profiles"`
 	// Compact keeps the sidebar hidden and shows the one-line header instead (ctrl+b).
 	Compact bool `json:"compact"`
 	// Shell holds the settings of the shell service.
@@ -113,7 +111,18 @@ type ExtensionsConfig struct {
 	// KeepUI names extensions whose user interface creampi would replace (pi-powerline-footer,
 	// pi-tool-display, ...) but whose own commands, statuses and widgets the user wants to keep.
 	KeepUI []string `json:"keepUI,omitempty"`
+	// Source is where Pi's extensions come from: "creampi" (the default when empty) is the set creampi carries, on the
+	// Pi it was tested with; "pi" is the Pi on your PATH with the extensions of its own settings.
+	Source string `json:"source,omitempty"`
+	// On and Off switch extensions of creampi's set, by their short names (creampi extensions lists them).
+	On  []string `json:"on,omitempty"`
+	Off []string `json:"off,omitempty"`
+	// Extra are more extensions to load, by path. A leading ~ is the home folder.
+	Extra []string `json:"extra,omitempty"`
 }
+
+// Own says whether Pi runs with creampi's own set of extensions.
+func (e ExtensionsConfig) Own() bool { return e.Source != "pi" }
 
 // WorktreeConfig tunes new git worktrees. The zero value gives a branch named after the
 // worktree, started from the repository's default branch.
@@ -155,16 +164,6 @@ type CursorConfig struct {
 
 // BlinkOn says whether the cursor blinks.
 func (c CursorConfig) BlinkOn() bool { return c.Blink == nil || *c.Blink }
-
-// ProfileEntry describes one Pi profile in creampi's config file.
-type ProfileEntry struct {
-	AgentDir string            `json:"agentDir,omitempty"`
-	Env      map[string]string `json:"env,omitempty"`
-	Dir      string            `json:"dir,omitempty"` // the folder it usually starts in
-	// Launcher is a script that sets the profile up and starts pi, of any name and anywhere. When it
-	// is set, the profile is read by probing it, like a pi-* launcher, and the fields above are unused.
-	Launcher string `json:"launcher,omitempty"`
-}
 
 // ShellConfig configures shell sessions.
 type ShellConfig struct {
@@ -226,10 +225,9 @@ func Save(path string, f File) error {
 	return writeAtomic(path, b)
 }
 
-// SetProfile adds, replaces (e non-nil) or removes (e nil) one entry of the "profiles" object and
-// leaves every other key of the file exactly as it is, including keys this build does not know.
-// A file that is not a JSON object is refused rather than overwritten.
-func SetProfile(path, name string, e *ProfileEntry) error {
+// SetExtensions replaces the "extensions" object and leaves every other key of the file exactly as it is, including keys
+// this build does not know. A file that is not a JSON object is refused rather than overwritten.
+func SetExtensions(path string, e ExtensionsConfig) error {
 	doc := map[string]json.RawMessage{}
 	if b, err := os.ReadFile(path); err == nil && len(strings.TrimSpace(string(b))) > 0 {
 		if err := json.Unmarshal(b, &doc); err != nil {
@@ -238,26 +236,11 @@ func SetProfile(path, name string, e *ProfileEntry) error {
 	} else if err != nil && !os.IsNotExist(err) {
 		return err
 	}
-	profiles := map[string]json.RawMessage{}
-	if raw, ok := doc["profiles"]; ok && string(raw) != "null" {
-		if err := json.Unmarshal(raw, &profiles); err != nil {
-			return fmt.Errorf("the profiles object in %s is not valid: %w", path, err)
-		}
-	}
-	if e == nil {
-		delete(profiles, name)
-	} else {
-		b, err := json.Marshal(e)
-		if err != nil {
-			return err
-		}
-		profiles[name] = b
-	}
-	raw, err := json.Marshal(profiles)
+	raw, err := json.Marshal(e)
 	if err != nil {
 		return err
 	}
-	doc["profiles"] = raw
+	doc["extensions"] = raw
 	out, err := json.MarshalIndent(doc, "", "  ")
 	if err != nil {
 		return err

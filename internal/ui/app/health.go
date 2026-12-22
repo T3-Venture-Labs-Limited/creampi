@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"image"
-	"os"
 	"path/filepath"
 	"strings"
 	"time"
@@ -13,11 +12,10 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/T3-Venture-Labs-Limited/creampi/extension"
-	"github.com/T3-Venture-Labs-Limited/creampi/internal/addons"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/doctor"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/health"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/mcp"
+	"github.com/T3-Venture-Labs-Limited/creampi/internal/pack"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/packages"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/settings"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/ui/chat"
@@ -25,7 +23,7 @@ import (
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/ui/sidebar"
 )
 
-// Profile health: what is broken or wasteful in the profile in use, found by checks that only read. The checks run
+// Health: what is broken or wasteful in the setup, found by checks that only read. The checks run
 // in the background at start, when the window opens, after a reload and when a turn ends; the sidebar's health line and
 // the header's badge follow the result, so they are right without the window being opened.
 
@@ -130,8 +128,12 @@ func (m *Model) runDoctor(agentDir string) func() []doctor.Finding {
 	if m.healthDoctor != nil {
 		return func() []doctor.Finding { return m.healthDoctor(agentDir) }
 	}
+	own := m.ownExts != nil
 	return func() []doctor.Finding {
-		env := doctor.System(extension.Bridge, Version)
+		env := doctor.System(Version)
+		if own {
+			env.OwnPi = pack.PiVersion // the one on PATH does not run here, and need not exist
+		}
 		if agentDir != "" {
 			env.AgentDir = agentDir
 		}
@@ -364,7 +366,7 @@ func (m *Model) healthLine() (sidebar.Line, bool) {
 	}
 	worst, n := health.Worst(m.hth.findings)
 	if n == 0 {
-		return sidebar.Line{Text: "✓ profile healthy"}, true
+		return sidebar.Line{Text: "✓ setup healthy"}, true
 	}
 	kind := sidebar.KindWarning
 	if worst == health.Broken {
@@ -476,10 +478,5 @@ func profileFindings(set *settings.Set, tracing bool) ([]health.Finding, []strin
 		}
 	}
 	fs = append(fs, health.FromChildExtensions(parent, children, listed)...)
-	for _, st := range addons.Inspect(set, func(string) (string, error) { return "", os.ErrNotExist }) {
-		if st.Addon.ID == "langfuse" && (st.Present || st.Configured) {
-			tracing = true
-		}
-	}
 	return fs, health.TracingInfo(tracing)
 }

@@ -136,13 +136,13 @@ func TestLiveRateThenFinalAverage(t *testing.T) {
 	m.Update(ev("agent_start", `{}`))
 	now = start.Add(2 * time.Second)
 	m.Update(ev("message_update", `{"usage":{"output":100},"assistantMessageEvent":{"type":"text_delta","contentIndex":0,"delta":"x"}}`))
-	if !m.tpsLive || !strings.Contains(screen(m), "50 tok/s") {
-		t.Fatalf("live rate: live=%v tps=%v\n%s", m.tpsLive, m.tps, screen(m))
+	if !m.rate.live || !strings.Contains(screen(m), "50 tok/s") {
+		t.Fatalf("live rate: live=%v tps=%v\n%s", m.rate.live, m.rate.tps, screen(m))
 	}
 	now = start.Add(4 * time.Second)
 	m.Update(ev("agent_settled", `{"aborted":false}`))
-	if m.tpsLive || !strings.Contains(screen(m), "25 tok/s") {
-		t.Fatalf("final average: live=%v tps=%v\n%s", m.tpsLive, m.tps, screen(m))
+	if m.rate.live || !strings.Contains(screen(m), "25 tok/s") {
+		t.Fatalf("final average: live=%v tps=%v\n%s", m.rate.live, m.rate.tps, screen(m))
 	}
 }
 
@@ -159,8 +159,8 @@ func TestRateCountsOnlyTheTimeRepliesAreWritten(t *testing.T) {
 		m.Update(ev("message_start", `{"message":{"role":"assistant","content":[]}}`))
 		now = start.Add(at + took)
 		m.Update(ev("message_update", fmt.Sprintf(`{"usage":{"output":%d},"assistantMessageEvent":{"type":"text_delta","contentIndex":0,"delta":"x"}}`, out)))
-		if !m.tpsLive || m.tps != float64(out)/took.Seconds() {
-			t.Fatalf("live rate at %v: live=%v tps=%v", at, m.tpsLive, m.tps)
+		if !m.rate.live || m.rate.tps != float64(out)/took.Seconds() {
+			t.Fatalf("live rate at %v: live=%v tps=%v", at, m.rate.live, m.rate.tps)
 		}
 		m.Update(ev("message_end", fmt.Sprintf(`{"message":{"role":"assistant","content":[],"usage":{"output":%d}}}`, out)))
 	}
@@ -168,8 +168,8 @@ func TestRateCountsOnlyTheTimeRepliesAreWritten(t *testing.T) {
 	reply(5*time.Minute, 300, 4*time.Second) // five minutes of tools before it: not a slow model
 	now = start.Add(6 * time.Minute)
 	m.Update(ev("agent_settled", `{"aborted":false}`))
-	if m.tpsLive || m.tps != 400.0/6 {
-		t.Fatalf("final average: live=%v tps=%v", m.tpsLive, m.tps)
+	if m.rate.live || m.rate.tps != 400.0/6 {
+		t.Fatalf("final average: live=%v tps=%v", m.rate.live, m.rate.tps)
 	}
 }
 
@@ -292,7 +292,7 @@ func TestCompactHeaderAndEscClosesDetails(t *testing.T) {
 		t.Fatal("compact layout should not show the sidebar logo")
 	}
 	head := ansi.Strip(strings.Split(screen(m), "\n")[0])
-	for _, want := range []string{"default", "╱", "auth refactor", "ctrl+d open"} { // the profile, the session, the details key
+	for _, want := range []string{"creampi", "╱", "auth refactor", "ctrl+d open"} { // the name, the session, the details key
 		if !strings.Contains(head, want) {
 			t.Errorf("header missing %q: %q", want, head)
 		}
@@ -304,7 +304,7 @@ func TestCompactHeaderAndEscClosesDetails(t *testing.T) {
 	}
 	pressRun(m, "ctrl+d")
 	panel := ansi.Strip(screen(m))
-	for _, want := range []string{"auth refactor", "creampi v", "default", "Changes", "1 changed", "Skills", "1 loaded", "/diff", "/skills"} {
+	for _, want := range []string{"auth refactor", "creampi v", "Changes", "1 changed", "Skills", "1 loaded", "/diff", "/skills"} {
 		if !strings.Contains(panel, want) {
 			t.Errorf("details missing %q\n%s", want, panel)
 		}
@@ -447,13 +447,12 @@ var _ = sidebar.PercentText
 func TestHeaderShortensALongSessionNameAndSaysOpenOrClose(t *testing.T) {
 	m := newModel(factsBackend())
 	m.SetCwd("/home/u/creampi")
-	m.SetProfile("pi-dev")
 	m.list.Append(chat.NewUser("u1", "hi"))
 	m.Resize(60, 30)
 	run(m, m.loadFacts())
 	m.sessionName = strings.Repeat("a long session name that has to be cut ", 4) // after the facts, which name it "auth refactor"
 	head := ansi.Strip(strings.Split(screen(m), "\n")[0])
-	if !strings.HasPrefix(head, "▀▀▀▀▀▀ pi-dev ╱╱╱╱ a long session name") || !strings.Contains(head, "…") || ansi.StringWidth(head) > 60 || !strings.Contains(head, "ctrl+d open") {
+	if !strings.HasPrefix(head, "▀▀▀▀▀▀ creampi ╱╱╱╱ a long session name") || !strings.Contains(head, "…") || ansi.StringWidth(head) > 60 || !strings.Contains(head, "ctrl+d open") {
 		t.Fatalf("header %q", head)
 	}
 	pressRun(m, "ctrl+d")
@@ -486,14 +485,13 @@ func TestDetailsPanelShowsTheTotalsBlocksAndNoEntries(t *testing.T) {
 	}
 }
 
-func TestTheHeaderNamesTheProfileAndFallsBackToTheFirstPrompt(t *testing.T) {
+func TestTheHeaderFallsBackToTheFirstPrompt(t *testing.T) {
 	m := newModel(&fakeBackend{})
 	m.Resize(100, 40)
 	m.list.Append(chat.NewUser("u1", "a message"))
-	m.SetProfile("pi-dev")
 	header := func() string { return ansi.Strip(strings.Split(screen(m), "\n")[0]) }
-	if h := header(); !strings.HasPrefix(h, "▀▀▀▀▀▀ pi-dev ╱╱╱╱ new session") {
-		t.Errorf("a named profile and no session name yet: %q", h)
+	if h := header(); !strings.HasPrefix(h, "▀▀▀▀▀▀ creampi ╱╱╱╱ new session") {
+		t.Errorf("no session name yet: %q", h)
 	}
 	m.ed.SetHistory([]string{"fix the login bug"})
 	if h := header(); !strings.Contains(h, "fix the login bug") {
@@ -502,10 +500,6 @@ func TestTheHeaderNamesTheProfileAndFallsBackToTheFirstPrompt(t *testing.T) {
 	m.sessionName = "auth refactor"
 	if h := header(); !strings.Contains(h, "auth refactor") || strings.Contains(h, "fix the login") {
 		t.Errorf("the session's name wins: %q", h)
-	}
-	m.SetProfile("default")
-	if h := header(); !strings.HasPrefix(h, "▀▀▀▀▀▀ default ╱╱╱╱") {
-		t.Errorf("the default profile says so: %q", h)
 	}
 	m.sessionName = strings.Repeat("a very long session name ", 10)
 	for _, w := range []int{100, 60} {

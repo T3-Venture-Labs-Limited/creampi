@@ -57,7 +57,13 @@ func (m *Model) reloadAgentsNow() {
 	if m.set.set == nil {
 		return
 	}
-	m.ag.res = agents.Discover(agents.Options{Home: m.homeDir(), AgentDir: m.agentDir, Cwd: m.cwd, Set: m.set.set})
+	dir := ""
+	for _, e := range m.ownExts {
+		if e.Name == "pi-subagents" {
+			dir = e.Path
+		}
+	}
+	m.ag.res = agents.Discover(agents.Options{Dir: dir, Home: m.homeDir(), AgentDir: m.agentDir, Cwd: m.cwd, Set: m.set.set})
 	m.ag.ready = true
 	if m.ag.open != "" && m.ag.open != "@settings" && m.agentNamed(m.ag.open) == nil {
 		m.ag.open = ""
@@ -120,7 +126,7 @@ func (m *Model) agentsBody() tabBody {
 		return m.agentsInfo("Subagent agents", "reading agents…", "")
 	}
 	if !m.ag.res.Installed {
-		return m.agentsInfo("pi-subagents is not installed in this profile", "Install it from the Extensions window's Packages tab", "npm:pi-subagents")
+		return m.agentsInfo("subagents are off", "creampi extensions on subagents switches them on", "")
 	}
 	switch m.ag.open {
 	case "":

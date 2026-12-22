@@ -88,8 +88,12 @@ func (m *Model) modeSegments() (left, right []mlSeg) {
 	if m.compactions > 0 {
 		right = append(right, mlSeg{text: fmt.Sprintf("↻ %d", m.compactions), prio: 2})
 	}
-	if m.hasTPS {
-		right = append(right, mlSeg{text: tokenRate(m.tps), prio: 1})
+	if m.rate.has {
+		text := tokenRate(m.rate.tps)
+		if m.rate.guess {
+			text = "~" + text
+		}
+		right = append(right, mlSeg{text: text, prio: 1})
 	}
 	if t := m.piSegmentText(); t != "" {
 		warn := m.styles.Warn

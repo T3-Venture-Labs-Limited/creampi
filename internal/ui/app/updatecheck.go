@@ -85,6 +85,9 @@ func (m *Model) piSegmentText() string {
 // autoUpdateCheck starts a check on its own. It needs Pi's settings to know the packages, which
 // are read here when Settings has not been opened yet.
 func (m *Model) autoUpdateCheck() tea.Cmd {
+	if m.ownExts != nil { // creampi's own set and Pi change with creampi: a newer one of either is not news here
+		return nil
+	}
 	if m.agentDir == "" || m.be == nil {
 		return nil
 	}
@@ -100,6 +103,9 @@ func (m *Model) autoUpdateCheck() tea.Cmd {
 	}
 	return tea.Batch(m.checkUpdates(false), m.checkPiVersion(), tick)
 }
+
+// ownUpdateText answers /update when Pi and the extensions are creampi's own.
+const ownUpdateText = "Pi and the extensions come with creampi, tested together: updating creampi updates them"
 
 // updateNoticeSent keeps the notice to one per count: a recheck that finds the same number says
 // nothing again.
@@ -123,6 +129,9 @@ func (m *Model) updateSegmentText() string {
 // updateAll is /update: it says where things stand, and when there is something to update it
 // runs "update all" the way Settings → Packages does (U), then Apply (/reload) loads the result.
 func (m *Model) updateAll() tea.Cmd {
+	if m.ownExts != nil {
+		return m.showToast(ownUpdateText)
+	}
 	if m.agentDir == "" || m.be == nil {
 		return m.showToast("updating extensions needs a running Pi session")
 	}

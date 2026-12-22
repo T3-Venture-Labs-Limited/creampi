@@ -1,5 +1,5 @@
 // Command creampi is a Go terminal UI for the Pi coding agent. Pi runs as a
-// child process in RPC mode; creampi is only the front end.
+// child process in RPC mode; creampi brings the Pi, its extensions and the screen.
 package main
 
 import (
@@ -12,14 +12,16 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"slices"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/charmbracelet/x/term"
 
 	"github.com/T3-Venture-Labs-Limited/creampi/extension"
+	"github.com/T3-Venture-Labs-Limited/creampi/internal/agentdir"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/bridge"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/config"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/debuglog"
@@ -28,13 +30,14 @@ import (
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/langfuse"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/lock"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/openspec"
+	"github.com/T3-Venture-Labs-Limited/creampi/internal/pack"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/pi"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/proc"
-	"github.com/T3-Venture-Labs-Limited/creampi/internal/profile"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/rpc"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/secrets"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/shell"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/shelltool"
+	"github.com/T3-Venture-Labs-Limited/creampi/internal/snapshot"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/ui/app"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/ui/kitty"
 )
@@ -57,7 +60,7 @@ func run() error {
 		case "doctor":
 			return runDoctor(os.Args[2:])
 		case "profiles":
-			return runProfiles(os.Args[2:])
+			return errProfiles
 		case "extensions", "ext":
 			return runExtensions(os.Args[2:])
 		case "image-test":
@@ -68,8 +71,6 @@ func run() error {
 		cont, resume, showVersion bool
 		session, model, name      string
 		uiTheme                   string
-		profileFlag               string
-		here                      bool
 	)
 	fs := flag.NewFlagSet("creampi", flag.ContinueOnError)
 	fs.BoolVar(&cont, "c", false, "continue the most recent session in this folder")
@@ -80,14 +81,19 @@ func run() error {
 	fs.StringVar(&model, "model", "", "model `pattern` (provider/id[:thinking])")
 	fs.StringVar(&name, "name", "", "session display `name`")
 	fs.StringVar(&uiTheme, "ui-theme", "", "creampi colour `theme` (charm, omarchy, a pack such as tokyonight, or a file in the themes folder); saved choice is used when empty")
-	fs.StringVar(&profileFlag, "profile", "", "start this Pi `profile` (see: creampi profiles); without it a list is shown")
-	fs.BoolVar(&here, "here", false, "start in the current folder instead of the profile's usual one")
 	fs.BoolVar(&showVersion, "version", false, "print version")
 	fs.Usage = func() {
-		fmt.Fprintln(os.Stderr, "usage: creampi [--profile name] [--here] [-c] [-r] [--session path|id] [--model p] [--name n] [-- pi args…]")
-		fmt.Fprintln(os.Stderr, "       creampi profiles [add NAME (--agent-dir DIR | --launcher PATH) | remove NAME]")
-		fmt.Fprintln(os.Stderr, "       creampi doctor [--profile name] [--report [--log]] | install | extensions | image-test")
+		fmt.Fprintln(os.Stderr, "usage: creampi [-c] [-r] [--session path|id] [--model p] [--name n] [-- pi args…]")
+		fmt.Fprintln(os.Stderr, "       creampi doctor [--report [--log]] | install | extensions | image-test")
 		fs.PrintDefaults()
+	}
+	for _, a := range os.Args[1:] {
+		if a == "--" {
+			break
+		}
+		if f := strings.TrimLeft(a, "-"); f != a && (f == "profile" || strings.HasPrefix(f, "profile=")) {
+			return errProfiles
+		}
 	}
 	if err := fs.Parse(os.Args[1:]); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
@@ -103,21 +109,7 @@ func run() error {
 
 	home, _ := os.UserHomeDir()
 	state := stateDir()
-	choice, err := selectProfile(profileFlag, here, home, state)
-	if err != nil {
-		return err
-	}
-	if choice.Cancelled {
-		return nil
-	}
-	if err := applyProfile(choice); err != nil {
-		return err
-	}
-	profile.SaveLast(state, choice.Profile.Name)
-	agentDir := os.Getenv("PI_CODING_AGENT_DIR")
-	if agentDir == "" {
-		agentDir = filepath.Join(home, ".pi", "agent")
-	}
+	agentDir := agentdir.Find(home, os.Getenv)
 	cwd, err := os.Getwd()
 	if err != nil {
 		return err
@@ -145,17 +137,12 @@ func run() error {
 			return err
 		}
 	}
-	piPath, err := exec.LookPath("pi")
-	if err != nil {
-		return errors.New("pi not found on PATH")
-	}
-
 	dlog, _ := debuglog.Open(filepath.Join(state, "debug.log"), 5<<20)
 	defer dlog.Close()
 
 	// the profile's secrets: in Pi's environment at every start and restart, in the shell
 	// sessions', and kept current in the running Pi by the bridge (see secrets.Syncer)
-	vault := secrets.NewVault(secretsPath(state, choice.Profile.Name, agentDir, home))
+	vault := secrets.NewVault(secretsPath(state, agentDir, home))
 	if dlog != nil { // nil when the debug log cannot be opened; its methods are nil-safe, assigning a field is not
 		dlog.Scrub = langfuse.Chain(vault.Scrub, langfuseScrub(vault, agentDir)) // follows the vault, so a secret added later is hidden in the log too; and the Langfuse keys
 	}
@@ -165,22 +152,17 @@ func run() error {
 		}
 	}
 
-	args := []string{}
+	cfg := config.Load(config.Path())
+	bridgeArgs := []string{}
 	env := pi.ChildEnv(os.Environ())
-	srv, bridgeFile := startBridge(state, dlog)
+	store := pack.DefaultStore(home, os.Getenv)
+	srv, bridgeFile := startBridge(state, store, dlog)
 	if srv != nil {
 		defer srv.Close()
-		args = append(args, "-e", bridgeFile)
+		bridgeArgs = append(bridgeArgs, "-e", bridgeFile) // first, so the other extensions start from what it set
 		env = append(env, srv.Env()...)
-		env = append(env, guideEnv(home, config.Load(config.Path()), dlog)...)
+		env = append(env, guideEnv(home, cfg, dlog)...)
 	}
-	if model != "" {
-		args = append(args, "--model", resolveModel(piPath, env, model, passthrough, config.Load(config.Path()).Models, pi.SignInKinds(agentDir)))
-	}
-	if name != "" {
-		args = append(args, "--name", name)
-	}
-	args = append(args, passthrough...)
 
 	app.Version = version
 	m := app.New()
@@ -188,39 +170,14 @@ func run() error {
 	if os.Getenv("CREAMPI_TIMING") == "1" { // UI timing to the debug log; off unless asked
 		m.Trace = dlog
 	}
-	// send hands a message to the UI. Messages that come before the program exists (the bridge's first greeting
-	// arrives while Pi is still starting) wait and go out as soon as it does: dropping the greeting would leave
+	// send hands a message to the UI. Messages that come before the UI knows Pi is up (the bridge's first greeting
+	// arrives while Pi is still starting) wait and go out right after that: dropping the greeting would leave
 	// the extension without the secrets, so their redaction and the file guard would be off for the whole session.
 	out := newOutbox()
 	send := out.send
-	runner, err := proc.Start(context.Background(), proc.Spec{
-		PiPath: piPath, Cwd: cwd, Args: args,
-		EnvFn: func() []string { // read at every start: a secret added during the session is in the next Pi
-			_, _, _ = vault.Reload()
-			return vault.Environ(env)
-		}, Target: target, Diag: dlog,
-		OnDiag:    func(level, text string) { send(app.NoticeMsg{Level: level, Text: text}) },
-		OnSession: func(_, file string) error { return holder.Switch(file) },
-		Ready:     bridgeReady(srv),
-		QuitWait:  func() time.Duration { return pi.QuitWait(memoryLoaded(agentDir), true, os.Environ()) },
-		OnClient: func(c *rpc.Client) {
-			go func() {
-				for rec := range c.Events() {
-					send(app.PiEvent{Rec: rec})
-				}
-			}()
-		},
-	})
-	if err != nil {
-		return err
-	}
-	defer runner.Stop()
-	go func() {
-		for c := range runner.Crashed() {
-			logCrash(dlog, c)
-			send(app.CrashMsg{Err: c.Err, Stderr: c.Stderr})
-		}
-	}()
+	pip := &piProcess{} // starts behind the window, further down
+	var baseEnv envBox  // Pi's environment without the secrets, complete once it is known which Pi runs
+	baseEnv.set(env)
 
 	shells := shell.New(shell.Options{
 		Env:     func() []string { return vault.Environ(os.Environ()) },
@@ -235,7 +192,7 @@ func run() error {
 	var broker *secrets.Broker
 	if srv != nil {
 		wired = shelltool.Wire(srv, shelltool.Config{
-			Mgr: shells, Cwd: runner.Cwd, UI: m.ShellUI(),
+			Mgr: shells, Cwd: func() string { return pip.cwd(cwd) }, UI: m.ShellUI(),
 			Agents: func() map[string]shelltool.Agent {
 				return shelltool.MergeAgents(config.Load(config.Path()).Shell.Agents)
 			},
@@ -276,17 +233,7 @@ func run() error {
 			}
 		}()
 	}
-	m.SetBackend(app.RunnerBackend{R: runner, Locks: holder, Bridge: srv}, send)
-	m.SetCwd(runner.Cwd())
-	m.SetProfile(choice.Profile.Name)
-	var found []app.ProfileRef
-	for _, p := range choice.Found {
-		found = append(found, app.ProfileRef{Name: p.Name, AgentDir: p.AgentDir})
-	}
-	m.SetProfiles(found)
-	for _, n := range choice.Notices {
-		m.AddNotice("warning", n)
-	}
+	m.SetCwd(cwd)
 	m.SetAgentDir(agentDir)
 	m.SetSecrets(vault, syncer)
 	if _, warns, err := vault.Reload(); err != nil {
@@ -299,18 +246,84 @@ func run() error {
 	m.LoadConfig()
 	chosen := uiTheme
 	if chosen == "" {
-		chosen = config.Load(config.Path()).Theme
+		chosen = cfg.Theme
 	}
 	m.SetTheme(chosen)
-	cfg := config.Load(config.Path())
 	graphics, hint := imageSupport(cfg.Images, os.Getenv, tmuxPassthrough)
 	m.SetGraphics(graphics, os.Getenv("TMUX") != "")
 	m.SetImageHint(hint)
+	m.SetSnapshots(snapshot.New())
 	m.SetOpenSpec(openspec.New())
-	m.SetPiPath(piPath)
 	m.SetStateDir(state)
 	prog := tea.NewProgram(m)
-	out.start(prog.Send) // everything that waited goes out now, in order
+	m.SetStarting(target.File != "" || target.Fork != "", send)
+	// The window opens now and Pi starts behind it: loading its extensions takes a second or more, and longer on a busy machine.
+	ctx, stopStart := context.WithCancel(context.Background())
+	var plan piPlan
+	pip.start(ctx, func(ctx context.Context) (proc.Spec, error) {
+		workDir := cwd
+		if h, err := pi.ReadHeader(target.File); target.File != "" && err == nil && h.Cwd != "" {
+			workDir = h.Cwd
+		}
+		_, _, _ = vault.Reload()
+		vars := vault.Set()
+		var err error
+		plan, err = planPi(ctx, planRequest{Config: cfg, Store: store, AgentDir: agentDir, Cwd: workDir, Home: home,
+			Tracing:  tracingOn(agentDir, func(k string) string { return vars[k] }),
+			LookPath: exec.LookPath, Get: pack.HTTPGet, Say: func(text string) { prog.Send(app.StartingMsg{Text: text}) }})
+		if err != nil {
+			return proc.Spec{}, err
+		}
+		prog.Send(app.StartingMsg{}) // a download is over: Pi starts
+		baseEnv.set(append(slices.Clone(env), plan.Env...))
+		args := append(slices.Clone(bridgeArgs), plan.Args...)
+		if model != "" {
+			args = append(args, "--model", resolveModel(plan.Path, baseEnv.get(), model, passthrough, cfg.Models, pi.SignInKinds(agentDir)))
+		}
+		if name != "" {
+			args = append(args, "--name", name)
+		}
+		return proc.Spec{
+			PiPath: plan.Path, Cwd: cwd, Args: append(args, passthrough...),
+			EnvFn: func() []string { // read at every start: a secret added during the session is in the next Pi
+				_, _, _ = vault.Reload()
+				return vault.Environ(baseEnv.get())
+			}, Target: target, Diag: dlog,
+			OnDiag:    func(level, text string) { send(app.NoticeMsg{Level: level, Text: text}) },
+			OnSession: func(_, file string) error { return holder.Switch(file) },
+			Ready:     bridgeReady(srv),
+			QuitWait:  func() time.Duration { return pi.QuitWait(memoryLoaded(cfg, agentDir), true, os.Environ()) },
+			OnClient: func(c *rpc.Client) {
+				go func() {
+					for rec := range c.Events() {
+						send(app.PiEvent{Rec: rec})
+					}
+				}()
+			},
+		}, nil
+	}, func(runner *proc.Runner, err error) {
+		if err != nil {
+			prog.Send(app.StartFailedMsg{})
+			return
+		}
+		go func() {
+			for c := range runner.Crashed() {
+				logCrash(dlog, c)
+				send(app.CrashMsg{Err: c.Err, Stderr: c.Stderr})
+			}
+		}()
+		prog.Send(app.StartedMsg{Backend: app.RunnerBackend{R: runner, Locks: holder, Bridge: srv}, Cwd: runner.Cwd(),
+			PiPath: plan.Path, Extensions: planExtensions(plan, store, cfg, tracingOn(agentDir), home)})
+		for _, n := range plan.Notices {
+			send(app.NoticeMsg{Level: "warning", Text: n})
+		}
+		go store.Prune()
+		out.start(prog.Send) // everything that waited goes out now, in order
+	})
+	defer func() {
+		stopStart() // left while Pi was still starting: do not wait for it
+		pip.stop()
+	}()
 	// A terminal hang-up or SIGTERM quits the normal way, so Pi shuts down and
 	// the lock is released by the deferred calls.
 	sigs := make(chan os.Signal, 1)
@@ -321,13 +334,19 @@ func run() error {
 			prog.Send(tea.QuitMsg{})
 		}
 	}()
-	_, err = prog.Run()
-	return err
+	if _, err = prog.Run(); err != nil {
+		return err
+	}
+	return pip.failed()
 }
 
 // memoryLoaded reports whether pi-memory is configured, which makes quitting
 // wait for its exit summary.
-func memoryLoaded(agentDir string) bool {
+func memoryLoaded(cfg config.File, agentDir string) bool {
+	if cfg.Extensions.Own() {
+		it, _ := pack.Find("memory")
+		return extChoice(cfg).Active(it, false)
+	}
 	for _, e := range pi.ListExtensions(agentDir) {
 		if strings.Contains(e.Name, "pi-memory") {
 			return !e.Disabled
@@ -338,7 +357,7 @@ func memoryLoaded(agentDir string) bool {
 
 // startBridge opens the companion socket and writes the extension file. Any
 // failure means "no bridge": creampi still works, minus bridge features.
-func startBridge(state string, log *debuglog.Log) (*bridge.Server, string) {
+func startBridge(state string, store pack.Store, log *debuglog.Log) (*bridge.Server, string) {
 	runDir := filepath.Join(state, "run")
 	if x := os.Getenv("XDG_RUNTIME_DIR"); x != "" {
 		runDir = filepath.Join(x, "creampi")
@@ -348,29 +367,13 @@ func startBridge(state string, log *debuglog.Log) (*bridge.Server, string) {
 		note(log, "bridge disabled: "+err.Error())
 		return nil, ""
 	}
-	file := installedBridge()
-	if file == "" {
-		file = filepath.Join(state, "creampi-bridge.ts")
-		if err := os.WriteFile(file, extension.Bridge, 0o600); err != nil {
-			note(log, "bridge disabled: "+err.Error())
-			srv.Close()
-			return nil, ""
-		}
+	file, err := store.Companion(extension.Bridge)
+	if err != nil {
+		note(log, "bridge disabled: "+err.Error())
+		srv.Close()
+		return nil, ""
 	}
 	return srv, file
-}
-
-// installedBridge is the copy `creampi install` puts under ~/.local/share/creampi.
-func installedBridge() string {
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return ""
-	}
-	p := filepath.Join(home, ".local", "share", "creampi", "creampi-bridge.ts")
-	if _, err := os.Stat(p); err != nil {
-		return ""
-	}
-	return p
 }
 
 // bridgeReady waits a little for the extension's hello after Pi starts. If it
@@ -403,8 +406,7 @@ func note(log *debuglog.Log, msg string) {
 	}
 }
 
-// runInstall copies this binary to ~/.local/bin and the extension to
-// ~/.local/share/creampi. It never edits Pi's settings.
+// runInstall copies this binary to ~/.local/bin and downloads creampi's Pi and extensions. It never edits Pi's settings.
 func runInstall() error {
 	exe, err := os.Executable()
 	if err != nil {
@@ -414,25 +416,46 @@ func runInstall() error {
 	if err != nil {
 		return err
 	}
-	res, err := install.Run(install.Defaults(home, exe, extension.Bridge, os.Getenv("PATH")))
+	res, err := install.Run(install.Defaults(home, exe, os.Getenv("PATH")))
 	fmt.Print(res.Report())
-	return err
+	if err != nil || !config.Load(config.Path()).Extensions.Own() {
+		return err
+	}
+	store := pack.DefaultStore(home, os.Getenv)
+	if store.Ready() {
+		fmt.Printf("Pi %s and creampi's extensions are installed\n", pack.PiVersion)
+		return nil
+	}
+	fmt.Printf("downloading Pi %s and creampi's extensions (about 100 MB)…\n", pack.PiVersion)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+	if err := store.Install(ctx, pack.HTTPGet, nil); err != nil {
+		fmt.Printf("not downloaded: %v\nThe first start of creampi tries again.\n", err)
+		return nil
+	}
+	fmt.Println("done")
+	return nil
 }
 
 // runDoctor prints what it can tell without starting anything. A failure
 // exits non-zero so scripts can use it.
 func runDoctor(args []string) error {
-	name, err := applyDoctorProfile(args)
-	if err != nil {
+	dfs := flag.NewFlagSet("creampi doctor", flag.ContinueOnError)
+	dfs.Bool("report", false, "print a block for a bug report: versions, system, terminal, findings and extensions")
+	dfs.Bool("log", false, "with --report: add the last 40 lines of creampi's debug log (secrets and the home folder hidden)")
+	if err := dfs.Parse(args); err != nil {
 		return err
 	}
-	sys := doctor.System(extension.Bridge, version)
+	sys := doctor.System(version)
+	cfg, store := config.Load(config.Path()), pack.DefaultStore(sys.Home, os.Getenv)
+	if cfg.Extensions.Own() {
+		sys.OwnPi = pack.PiVersion
+	}
 	fs := doctor.Run(sys)
-	optional := optionalFindings(sys.AgentDir, profileArg(name, sys.Home, sys.AgentDir, os.Getenv("PI_CODING_AGENT_DIR") != ""), exec.LookPath)
-	fs = append(fs, optional...)
-	fs = append(fs, replacedUIFindings(sys.AgentDir, config.Load(config.Path()).Extensions.KeepUI)...)
+	exts := extensionFindings(cfg, store, sys.AgentDir, exec.LookPath)
+	fs = append(fs, exts...)
 	if wantReport, withLog := reportFlags(args); wantReport {
-		fmt.Print(buildReport(sys, name, fs, optional, withLog))
+		fmt.Print(buildReport(sys, fs, exts, withLog))
 		return nil
 	}
 	fmt.Print(doctor.Format(fs))
@@ -455,29 +478,6 @@ func reportFlags(args []string) (report, log bool) {
 	return report, log && report
 }
 
-// applyDoctorProfile reads `doctor --profile name` and, when given, makes the process run as
-// that profile, so the checks that follow look at its agent folder and settings. It returns the
-// profile's name ("" when none was given).
-func applyDoctorProfile(args []string) (name string, err error) {
-	dfs := flag.NewFlagSet("creampi doctor", flag.ContinueOnError)
-	var profileFlag string
-	dfs.StringVar(&profileFlag, "profile", "", "check this Pi `profile`")
-	dfs.Bool("report", false, "print a block for a bug report: versions, system, terminal, findings and optional extensions")
-	dfs.Bool("log", false, "with --report: add the last 40 lines of creampi's debug log (secrets and the home folder hidden)")
-	if err := dfs.Parse(args); err != nil {
-		return "", err
-	}
-	if profileFlag == "" {
-		return "", nil
-	}
-	home, _ := os.UserHomeDir()
-	choice, err := selectProfile(profileFlag, true, home, stateDir())
-	if err != nil {
-		return "", err
-	}
-	return choice.Profile.Name, applyProfile(choice)
-}
-
 // stateDir is creampi's state folder.
 func stateDir() string {
 	if x := os.Getenv("XDG_STATE_HOME"); x != "" {
@@ -486,17 +486,6 @@ func stateDir() string {
 	return filepath.Join(os.Getenv("HOME"), ".local", "state", "creampi")
 }
 
-// selectProfile decides which profile to run under (see chooseProfile).
-func selectProfile(flagName string, here bool, home, state string) (startChoice, error) {
-	return chooseProfile(startRequest{
-		Flag: flagName, Here: here, Environ: os.Environ(), Home: home, StateDir: state,
-		Interactive: term.IsTerminal(os.Stdin.Fd()) && term.IsTerminal(os.Stdout.Fd()),
-		Config:      config.Load(config.Path()),
-		Pick:        pickProfile,
-	})
-}
-
-// runProfiles is `creampi profiles`: the list, without starting anything.
 // imageSupport decides whether thumbnails can be drawn and, if the terminal
 // could but tmux will not pass them through, returns a one-time hint.
 func imageSupport(mode string, getenv func(string) string, passthrough func() string) (bool, string) {
@@ -519,18 +508,42 @@ func tmuxPassthrough() string {
 	return strings.TrimSpace(string(out))
 }
 
-// secretsPath is the profile's secrets file, filed under its agent folder (profile.FolderKey). A file
-// an older creampi filed under the profile's name is still used while the new one does not exist, so
-// renaming a launcher or reaching a profile another way never loses its secrets.
-func secretsPath(state, name, agentDir, home string) string {
-	path := secrets.Path(state, profile.FolderKey(agentDir, home))
-	old := secrets.Path(state, profile.Key(name, agentDir, home))
-	if old != path {
-		if _, err := os.Stat(path); err != nil {
-			if _, err := os.Stat(old); err == nil {
-				return old
+// secretsPath is the secrets file of the agent folder in use (agentdir.FolderKey).
+func secretsPath(state, agentDir, home string) string {
+	return secrets.Path(state, agentdir.FolderKey(agentDir, home))
+}
+
+var errProfiles = errors.New("creampi has one setup now, so there are no profiles to choose. It uses Pi's usual folder (~/.pi/agent); to use another one, set PI_CODING_AGENT_DIR for that start")
+
+// planExtensions are the extensions of creampi's own set as the UI lists them; nil when Pi loads its own.
+func planExtensions(p piPlan, st pack.Store, cfg config.File, tracing bool, home string) []pi.Extension {
+	if !p.Own {
+		return nil
+	}
+	out := []pi.Extension{}
+	for _, it := range pack.Items() {
+		if extChoice(cfg).Active(it, tracing) {
+			name := it.Package
+			if name == "" {
+				name = it.ID
 			}
+			out = append(out, pi.Extension{Name: name, Kind: "creampi", Source: "creampi", Path: st.Root(it)})
 		}
 	}
-	return path
+	for _, x := range cfg.Extensions.Extra {
+		if rest, ok := strings.CutPrefix(x, "~/"); ok {
+			x = filepath.Join(home, rest)
+		}
+		out = append(out, pi.Extension{Name: strings.TrimSuffix(filepath.Base(x), filepath.Ext(x)), Kind: "local", Source: x, Path: x})
+	}
+	return out
 }
+
+// envBox holds an environment that is settled while other goroutines already read it.
+type envBox struct {
+	mu  sync.Mutex
+	env []string
+}
+
+func (b *envBox) set(e []string) { b.mu.Lock(); b.env = e; b.mu.Unlock() }
+func (b *envBox) get() []string  { b.mu.Lock(); defer b.mu.Unlock(); return b.env }

@@ -20,9 +20,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest, pi: "1.4.0" }   # the oldest Pi creampi supports
-          - { os: ubuntu-latest, pi: "1.5.0" }   # the newest at the time of writing
-          - { os: macos-latest, pi: "1.5.0" }
+          - { os: ubuntu-latest, pi: "1.10.0" }   # the Pi creampi brings (internal/pack PiVersion)
+          - { os: macos-latest, pi: "1.10.0" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5

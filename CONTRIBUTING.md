@@ -24,19 +24,18 @@ Pi profile: `mise exec -- make build && scripts/live-env.sh run`.
   diff). Tests that start a real Pi use the hermetic harness in `internal/harness`, never your own profile.
 - **Documented.** The guide in `docs/` that covers the change is updated in the same push.
 - **In the changelog.** One line under `## [Unreleased]` in `CHANGELOG.md`, for a user or a developer.
-- **Not tied to your machine.** No hard-coded home folders, user names, branch prefixes, provider or profile names.
-  A personal preference is a key in `config.json`. Features that need an optional Pi extension must work without it.
+- **Not tied to your machine.** No hard-coded home folders, user names, branch prefixes, or provider names.
+  A personal preference is a key in `config.json`. A feature that shows an extension's work must cope with that extension being off.
 - **Portable.** Linux and macOS. OS-specific code goes behind build tags; check with `GOOS=darwin go vet ./...`.
 
-## Adding an optional Pi extension to `creampi extensions`
+## Changing the extensions creampi brings
 
-Add an entry to `Catalog()` in `internal/addons/addons.go` (ID, title, what it adds and what happens without it, the
-npm package and a version you have checked creampi against), then run `go test ./internal/addons/`. Update the table in
-[`docs/extensions.md`](docs/extensions.md) and the README.
+The set is an opinion: everything in it is on every user's machine and most of it costs context in every request. Open an issue
+before adding to it. How to change a version or add one is in [`docs/extensions.md`](docs/extensions.md#for-maintainers-changing-the-set).
 
 ## Reporting a bug
 
-Open an issue with the output of `creampi doctor --report --profile NAME` (it holds creampi's and Pi's versions, your OS, the
+Open an issue with the output of `creampi doctor --report` (it holds creampi's and Pi's versions, your OS, the
 terminal, tmux's version when it can say, and what doctor finds), the steps, and what you expected. Add `--log` for the last
 40 lines of the debug log when it may help; read it first, it hides your secrets and home folder but not everything.
 You can also ask the agent in creampi: its `creampi` skill drafts the issue, shows you all of it, and files it only when you agree.

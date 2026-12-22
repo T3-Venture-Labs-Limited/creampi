@@ -325,54 +325,6 @@ func TestNoNoticeWhenThumbnailsAreOn(t *testing.T) {
 	}
 }
 
-// ---- the profile is shown ----
-
-func TestTheStartScreenAndWindowTitleNameAProfileButNotTheDefault(t *testing.T) {
-	m := landingWith(t, 120, 40)
-	m.SetProfile("pi-dev")
-	out := screen(m)
-	if !strings.Contains(out, "profile pi-dev") {
-		t.Fatalf("the start screen:\n%s", out)
-	}
-	if ln := strings.Split(out, "\n"); !strings.Contains(strings.Join(ln, " "), "/home/me/work") {
-		t.Fatal("setup: the folder is shown")
-	}
-	if title := m.View().WindowTitle; title != "creampi · pi-dev" {
-		t.Fatalf("title %q", title)
-	}
-	m.sessionName = "refactor"
-	if title := m.View().WindowTitle; title != "creampi · pi-dev — refactor" {
-		t.Fatalf("title %q", title)
-	}
-
-	def := landingWith(t, 120, 40)
-	def.SetProfile("default")
-	if strings.Contains(screen(def), "profile ") || def.View().WindowTitle != "creampi" {
-		t.Fatalf("the default profile says nothing:\n%s\n%q", screen(def), def.View().WindowTitle)
-	}
-}
-
-func TestTheProfileLineSurvivesASmallScreen(t *testing.T) {
-	m := landingWith(t, 60, 15)
-	m.SetProfile("pi-writing")
-	if !strings.Contains(screen(m), "profile pi-writing") {
-		t.Fatalf("%s", screen(m))
-	}
-	if got := len(strings.Split(screen(m), "\n")); got != 15 {
-		t.Fatalf("%d rows", got)
-	}
-}
-
-func TestTheStartScreenWithAProfileGolden(t *testing.T) {
-	for _, sz := range [][2]int{{120, 40}, {60, 15}} {
-		t.Run(fmt.Sprintf("%dx%d", sz[0], sz[1]), func(t *testing.T) {
-			m := landingWith(t, sz[0], sz[1])
-			m.SetProfile("pi-dev")
-			goldenCheck(t, screen(m))
-		})
-	}
-}
-
 // ---- /notifications ----
 
 func TestNotificationsWindowListsNewestFirstCopiesOneOrAllAndClearsTheCount(t *testing.T) {

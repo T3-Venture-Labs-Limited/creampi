@@ -17,13 +17,12 @@ import (
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/skills"
 )
 
-// profRig is a model running the first of three Pi profiles, whose skills tab can see the other two. A skill called
-// shared lives in ~/.agents/skills, so every profile finds it; it is on in the first and third profiles and switched
-// off by the second's settings.
+// profRig is a model with an agent folder ("default"), another one it can be pointed at ("pi-b") and a skill called shared in
+// ~/.agents/skills.
 type profRig struct {
 	*setRig
 	home    string
-	dirs    map[string]string // profile name to agent folder
+	dirs    map[string]string // by name
 	shared  string            // the shared skill's SKILL.md
 	project string
 }
@@ -38,7 +37,6 @@ func newProfRig(t *testing.T) *profRig {
 	p := &profRig{home: home, dirs: map[string]string{
 		"default": filepath.Join(home, ".pi", "agent"),
 		"pi-b":    filepath.Join(home, ".pi", "profile-b"),
-		"pi-c":    filepath.Join(home, ".pi", "profile-c"),
 	}}
 	p.project = filepath.Join(home, "work")
 	putFile(t, filepath.Join(p.project, ".git", "HEAD"), "ref: refs/heads/main\n")
@@ -47,27 +45,10 @@ func newProfRig(t *testing.T) *profRig {
 	for _, d := range p.dirs {
 		putFile(t, filepath.Join(d, "settings.json"), "{}\n")
 	}
-	// the second profile's settings switch the shared skill off, written by the same planner and writer creampi uses
-	setB := settings.Load(p.dirs["pi-b"], p.project)
-	inv := skills.Discover(skillOpts(home, p.project, setB))
-	var sh skills.Skill
-	for _, s := range inv.Skills {
-		if s.Name == "shared" {
-			sh = s
-		}
-	}
-	edits, err := skills.Plan(setB, skillOpts(home, p.project, setB), sh, settings.User, skills.Off)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := setB.Save(edits, settings.SaveOptions{}); err != nil {
-		t.Fatal(err)
-	}
 	be := &fakeBackend{canReload: true}
 	m := newModel(be)
 	m.Resize(140, 45)
 	m.agentDir, m.cwd, m.home = p.dirs["default"], p.project, home
-	m.SetProfiles([]ProfileRef{{"default", p.dirs["default"]}, {"pi-b", p.dirs["pi-b"]}, {"pi-c", p.dirs["pi-c"]}})
 	m.commands = nil
 	p.setRig = &setRig{m: m, be: be, agent: p.dirs["default"], project: p.project}
 	putFile(t, filepath.Join(p.project, ".pi", "settings.json"), "{}\n")
@@ -90,119 +71,6 @@ func (p *profRig) read(name string) string {
 	return string(b)
 }
 
-// ---- 1.1 other profiles ----
-
-func TestTheDetailsListEachProfileWithOnOffOn(t *testing.T) {
-	p := newProfRig(t)
-	p.open(t)
-	p.selectSkill(t, "shared")
-	if got := p.preview(); !strings.Contains(got, "profiles: default on · pi-b off · pi-c on") {
-		t.Fatalf("on in the first, off in the second, on in the third:\n%s", got)
-	}
-}
-
-func TestTurningItOnInAnotherProfileWritesOnlyThatProfilesSettingsAfterANamingPrompt(t *testing.T) {
-	p := newProfRig(t)
-	p.open(t)
-	p.selectSkill(t, "shared")
-	before := map[string]string{"default": p.read("default"), "pi-c": p.read("pi-c")}
-	bBefore := p.read("pi-b")
-	p.press("P")
-	if p.m.picker != "setenum" {
-		t.Fatalf("which profile? picker %q", p.m.picker)
-	}
-	out := screen(p.m)
-	for _, want := range []string{"pi-b · off", "pi-c · on"} {
-		if !strings.Contains(out, want) {
-			t.Errorf("the list of profiles lacks %q:\n%s", want, out)
-		}
-	}
-	p.press("enter") // the first of the two others: pi-b
-	if p.m.picker != "setsave" {
-		t.Fatalf("the prompt: picker %q toast %q", p.m.picker, p.m.toast)
-	}
-	prompt := strings.Join(p.m.dialogs.Top().Preview, "\n") // what the dialog is given: a narrow window wraps it
-	if !strings.Contains(prompt, filepath.Join(p.dirs["pi-b"], "settings.json")) || !strings.Contains(prompt, "next reload") {
-		t.Fatalf("the prompt names the file and says a profile running elsewhere reloads:\n%s", prompt)
-	}
-	if p.read("pi-b") != bBefore {
-		t.Fatal("written before Save")
-	}
-	p.press("down", "enter") // Save
-	if p.read("pi-b") == bBefore {
-		t.Fatal("the second profile's settings did not change")
-	}
-	if p.read("default") != before["default"] || p.read("pi-c") != before["pi-c"] {
-		t.Error("another profile's settings changed")
-	}
-	if len(p.m.applying.pending) != 0 {
-		t.Errorf("nothing is pending for the running profile: %v", p.m.applying.pending)
-	}
-	// and the skill is on there: read it back the way the tab does
-	setB := settings.Load(p.dirs["pi-b"], p.project)
-	for _, s := range skills.Discover(skillOpts(p.home, p.project, setB)).Skills {
-		if s.Name == "shared" && !s.Effective() {
-			t.Error("the skill is still off in the second profile")
-		}
-	}
-}
-
-func TestAProfileWhoseSettingsCannotBeReadIsListedAsUnreadableAndOffersNoChange(t *testing.T) {
-	p := newProfRig(t)
-	putFile(t, filepath.Join(p.dirs["pi-c"], "settings.json"), "{ not json")
-	broken := p.read("pi-c")
-	p.open(t)
-	p.selectSkill(t, "shared")
-	if got := p.preview(); !strings.Contains(got, "pi-c unreadable") {
-		t.Fatalf("\n%s", got)
-	}
-	p.press("P")
-	p.press("down", "down") // pi-c is the second of the two others
-	p.press("enter")
-	if p.m.picker == "setsave" || !strings.Contains(p.m.toast, "pi-c") || !strings.Contains(p.m.toast, "cannot be read") {
-		t.Fatalf("picker %q toast %q", p.m.picker, p.m.toast)
-	}
-	if p.read("pi-c") != broken {
-		t.Error("the unreadable file was touched")
-	}
-}
-
-func TestOpeningTheSkillsTabRunsNoLauncher(t *testing.T) {
-	p := newProfRig(t)
-	bin := t.TempDir()
-	marker := filepath.Join(bin, "ran")
-	if err := os.WriteFile(filepath.Join(bin, "pi-evil"), []byte("#!/bin/sh\ntouch "+marker+"\n"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
-	p.open(t)
-	for i := 0; i < 5; i++ {
-		p.press("j")
-	}
-	p.press("P", "esc")
-	time.Sleep(100 * time.Millisecond)
-	if _, err := os.Stat(marker); err == nil {
-		t.Fatal("a launcher script was run")
-	}
-}
-
-func TestWithOneProfileThereIsNothingAboutProfiles(t *testing.T) {
-	p := newProfRig(t)
-	p.m.SetProfiles([]ProfileRef{{"default", p.dirs["default"]}})
-	p.open(t)
-	p.selectSkill(t, "shared")
-	if strings.Contains(p.preview(), "profiles:") {
-		t.Errorf("no profiles line:\n%s", p.preview())
-	}
-	if strings.Contains(p.m.dialogs.Top().Help, "P profile") {
-		t.Errorf("no key for it in the help: %q", p.m.dialogs.Top().Help)
-	}
-	p.press("P")
-	if p.m.picker == "setenum" || !strings.Contains(p.m.toast, "no other Pi profile") {
-		t.Errorf("picker %q toast %q", p.m.picker, p.m.toast)
-	}
-}
-
 // ---- 1.2 copying ----
 
 func tree(t *testing.T, root string) string {
@@ -219,21 +87,19 @@ func tree(t *testing.T, root string) string {
 	return b.String()
 }
 
-func TestCopyingASkillFromOneProfileToTheProjectLeavesTheSourceAlone(t *testing.T) {
+func TestCopyingASkillToTheProjectLeavesTheSourceAlone(t *testing.T) {
 	p := newProfRig(t)
 	only := filepath.Join(p.dirs["pi-b"], "skills", "only-b", "SKILL.md")
-	putFile(t, only, skillMD("only-b", "only in the second profile"))
+	putFile(t, only, skillMD("only-b", "only there"))
 	putFile(t, filepath.Join(filepath.Dir(only), "refs", "a.md"), "reference")
-	// the running profile does not find it, so run the tab from the second profile's point of view
 	p.m.agentDir = p.dirs["pi-b"]
-	p.m.SetProfiles([]ProfileRef{{"default", p.dirs["default"]}, {"pi-b", p.dirs["pi-b"]}})
 	p.open(t)
 	p.selectSkill(t, "only-b")
 	before := tree(t, filepath.Dir(only))
 	p.press("C")
 	out := screen(p.m)
-	if !strings.Contains(out, "this project") || strings.Contains(out, "profile pi-b") {
-		t.Fatalf("the destinations: another profile, the project and the shared folder; not where it is:\n%s", out)
+	if !strings.Contains(out, "this project") {
+		t.Fatalf("the destinations: the project and the shared folder:\n%s", out)
 	}
 	for i := 0; i < 8; i++ { // choose "this project"
 		if strings.Contains(strings.Join(p.m.dialogs.Top().Preview, "\n"), "") && p.m.dialogs.Top().Items[p.m.dialogs.Top().Selectable()[p.m.dialogs.Top().Cursor]].Label == "this project" {
@@ -255,7 +121,7 @@ func TestCopyingASkillFromOneProfileToTheProjectLeavesTheSourceAlone(t *testing.
 		t.Fatal("copied before the confirmation")
 	}
 	p.press("down", "enter") // Copy
-	if b, err := os.ReadFile(filepath.Join(p.project, ".pi", "skills", "only-b", "SKILL.md")); err != nil || !strings.Contains(string(b), "only in the second profile") {
+	if b, err := os.ReadFile(filepath.Join(p.project, ".pi", "skills", "only-b", "SKILL.md")); err != nil || !strings.Contains(string(b), "only there") {
 		t.Fatalf("the copy: %q %v (toast %q)", b, err, p.m.toast)
 	}
 	if _, err := os.Stat(filepath.Join(p.project, ".pi", "skills", "only-b", "refs", "a.md")); err != nil {
@@ -405,7 +271,7 @@ func TestMWithoutASearchAsksForOneFirst(t *testing.T) {
 func TestTheGroupKeysClashWithNothingInTheSkillsTab(t *testing.T) {
 	// the keys the Skills window takes before a tab sees them, and the tab's own keys: m and M are in neither
 	taken := map[string]string{"]": "scroll", "[": "scroll", "s": "scope", "a": "apply", "j": "move", "k": "move", "g": "first", "G": "last", "h": "tab", "l": "tab", "/": "search",
-		"enter": "toggle", "space": "toggle", "u": "user scope", "p": "project scope", "r": "reset", "o": "session", "P": "profile", "C": "copy", "U": "update"}
+		"enter": "toggle", "space": "toggle", "u": "user scope", "p": "project scope", "r": "reset", "o": "session", "C": "copy", "U": "update"}
 	for _, k := range []string{"m", "M"} {
 		if what, clash := taken[k]; clash {
 			t.Errorf("%s clashes with %s", k, what)

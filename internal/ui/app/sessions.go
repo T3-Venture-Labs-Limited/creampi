@@ -109,7 +109,7 @@ func (m *Model) loadSessions() tea.Cmd {
 	agent, cwd := m.agentDir, m.cwd
 	return func() tea.Msg {
 		if agent == "" {
-			return sessionsMsg{err: "no profile"}
+			return sessionsMsg{err: "Pi has no agent folder"}
 		}
 		cache := pi.LoadIndex(pi.IndexPath())
 		dir := pi.SessionDir(pi.SessionDirOpts{AgentDir: agent, Cwd: cwd})

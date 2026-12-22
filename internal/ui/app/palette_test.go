@@ -439,7 +439,7 @@ func TestModeLineIsOneRowThatNeverWrapsOrExceedsTheWidthInEitherGlyphStyle(t *te
 				m.list.Append(chat.NewUser("u", "hi")) // a session: not the start screen
 				m.working, m.runStart = working, time.Now()
 				m.cwd, m.branch, m.model, m.modelName, m.thinking = "/home/u/some/long/folder/name/here", "feature/a-long-branch-name", "p/m", "A Rather Long Model Name", "high"
-				m.hasTPS, m.tps, m.compactions = true, 48.7, 2
+				m.rate.has, m.rate.tps, m.compactions = true, 48.7, 2
 				p := 23.0
 				m.percent = &p
 				lines := strings.Split(screen(m), "\n")
@@ -468,7 +468,7 @@ func TestModeLineDropsTheLeastImportantSegmentsFirst(t *testing.T) {
 	m.powerline = false
 	m.list.Append(chat.NewUser("u", "hi"))
 	m.cwd, m.branch, m.model, m.modelName = "/home/u/creampi", "main", "p/m", "Fake One"
-	m.hasTPS, m.tps, m.compactions = true, 48.7, 2
+	m.rate.has, m.rate.tps, m.compactions = true, 48.7, 2
 	p := 23.0
 	m.percent = &p
 	m.Resize(160, 30)

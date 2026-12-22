@@ -52,18 +52,16 @@ func bashBody(t *ToolRow, c bodyCtx) toolBody {
 	if strings.TrimSpace(txt) == "" {
 		return toolBody{}
 	}
-	style := c.st.Subtle
-	if t.Status == ToolError {
-		style = c.st.Err
-	}
 	all := strings.Split(ansi.Wrap(txt, c.width, ""), "\n")
 	show := all
 	if c.want > 0 && len(all) > c.want {
 		show = all[len(all)-c.want:]
 	}
+	// a failed command says so in its header; in its output only the lines that name a failure are red
+	line := outputStyler(txt, c.st.Subtle, c.st)
 	out := make([]string, len(show))
 	for i, s := range show {
-		out[i] = style.Render(s)
+		out[i] = line(s)
 	}
 	return toolBody{lines: out, total: len(all), tail: true}
 }

@@ -1,126 +1,89 @@
-# Optional extensions
+# Extensions
 
-creampi works with a plain Pi. A few Pi extensions make it show more, and this page says which, what each one adds,
-and how to put one into a profile without disturbing the rest of that profile.
+creampi comes complete: it brings the Pi it runs on and a set of extensions that were tested together with it. There is
+nothing to choose or install before you start.
 
-## What there is
+## What it comes with
 
-| Name | Adds | Without it | Package or program |
+| Name | On | Adds | Package |
 |---|---|---|---|
-| `subagents` | The fleet window (`ctrl+f`), live subagent cards in the chat, the pinned block of running children and the agents window (`/agents`) | A subagent call is one plain tool row | `pi-subagents` |
-| `lens` | The sidebar's Diagnostics section and the lens reports window | No diagnostics section | `pi-lens` |
-| `memory` | The Memory window (long-term memory, scratchpad and daily logs, read-only) and a short wait for the exit summary when you quit | No Memory window | `pi-memory` |
-| `sessions` | A warning when plain Pi, outside creampi, already has the session open | creampi cannot see a session that plain Pi has open | `@vanillagreen/pi-session-manager` |
-| `langfuse` | A Langfuse trace for every turn, which creampi can score, comment on and queue from the chat (`ga`, `/annotate`) | Turns are not traced, so there is nothing to annotate | `@langfuse/pi-observability-plugin` |
-| `openspec` | The OpenSpec window, the block above the prompt and the sidebar section | No OpenSpec panel | the `openspec` program |
+| `subagents` | yes | Agents that run beside yours: the fleet window (`ctrl+f`), live cards in the chat, the pinned block of running children and the agents window (`/agents`) | `pi-subagents` |
+| `lens` | yes | Language-server and lint findings after every edit, for the agent and in the sidebar's Diagnostics | `pi-lens` |
+| `memory` | yes | Notes the agent keeps between sessions, and the Memory window | `pi-memory` |
+| `sessions` | yes | A warning when plain Pi, outside creampi, already has a session open | `@vanillagreen/pi-session-manager` |
+| `web` | yes, needs a Parallel sign-in or key (`/login`) | Web search, page fetching and research with sources | `@parallel-web/pi-extension` |
+| `files` | yes | Fast fuzzy search for files and text | `@ff-labs/pi-fff` |
+| `tracing` | when Langfuse keys are set | A Langfuse trace for every turn, which you can score and comment on (`ga`, `/annotate`) | carried by creampi (`internal/pack/files/tracing`) |
+| `claude` | no | Makes a Claude Pro or Max sign-in work reliably; API keys do not need it | `@gotgenes/pi-anthropic-auth` |
+| `recall` | no | Lets the agent search and question your past sessions | `@ogulcancelik/pi-session-recall` |
+| `ponytail` | no | A working style that prefers the smallest change that does the job | `@dietrichgebert/ponytail` |
 
-`openspec` is a program on your `PATH`, not a Pi package. creampi names it and says how to install it
-(`npm install -g @fission-ai/openspec`), but never installs it for you.
+`creampi extensions` prints this list for your setup. Two programs are not part of it: `openspec` (the OpenSpec window;
+`npm install -g @fission-ai/openspec`) and `qmd`, which pi-memory's search asks for.
 
-`pi-memory` has needs of its own: its search tool asks for the `qmd` program (it says how to install it when you first
-start Pi with it). creampi's Memory window reads the memory files directly and does not need `qmd`.
-
-Everything else in creampi (the chat, the prompt, sessions, settings, packages, MCP, skills, worktrees, side questions,
-shell sessions and the usage view) needs nothing extra.
-
-## See what you have
+## Change what is on
 
 ```sh
-creampi extensions                 # a table: one column per profile
-creampi extensions info subagents  # what it adds, and where it is
-creampi doctor                     # the same, at the end of the environment check
+creampi extensions on ponytail claude     # switch some on
+creampi extensions off lens               # switch one off
+creampi extensions add ~/my-extension.ts  # load one of your own as well: a file or a package folder
+creampi extensions remove ~/my-extension.ts
 ```
 
-```text
-Optional extensions. creampi works without them; each one switches on a feature.
+The choice is kept in creampi's [`config.json`](configuration.md) and counts from the next start.
 
-  EXTENSION  ADDS                 default      work
-  subagents  Subagent fleet       yes 0.73.1   -
-  lens       Diagnostics          -            -
-  memory     Memory               yes 0.4.2    yes 0.4.2
-  sessions   Live-session guard   -            -
-  openspec   OpenSpec             yes          yes
+**Extensions you installed in Pi do not load in creampi.** That covers `pi install`, `~/.pi/agent/extensions/` and a
+project's `.pi/extensions/`: they stay as they are and load in plain `pi`. Add the ones you want with
+`creampi extensions add`. Skills, prompts and themes are different: those of your Pi settings and packages load in both.
 
-Details:  creampi extensions info NAME
-Install:  creampi extensions install subagents lens sessions --profile NAME
-```
-
-`yes` means installed (with its version), `-` means not there, and `listed, not installed` means the profile's settings
-name the package but it is not on disk (run `pi update` for that profile, or remove the entry). A package that you
-installed from a git URL or a local folder counts too, when its `package.json` has the right name.
-
-## Install into one profile
+**To use your own Pi instead**, with the extensions of its settings, as creampi did before it had its own:
 
 ```sh
-creampi extensions install subagents lens --profile work
+creampi extensions use pi        # and `use creampi` to go back
 ```
 
-- **Which profile.** `--profile NAME` (the names from `creampi profiles`, with or without `pi-`). Without it, creampi
-  uses the profile your shell is already in (`PI_CODING_AGENT_DIR`), or your only profile. If you have several and say
-  nothing, it stops and asks, rather than guessing.
-- **What runs.** Pi's own `pi install npm:<package>@<version>` for each package, with that profile's environment, from
-  the profile's own agent folder. creampi does not edit the settings file itself.
-- **Which version.** The one creampi is known to work with (`creampi extensions info NAME` shows it). `--latest`
-  installs the newest instead. A pinned package is skipped by `pi update`; remove the `@version` from its entry in
-  `settings.json` if you want it to float.
-- **Ask first.** It prints the plan and asks `Install now? [y/N]`. `--dry-run` only prints it. `--yes` skips the
-  question, which is what a script needs. Without a terminal and without `--yes` it refuses.
-- **`all`.** `creampi extensions install all` means every Pi package in the table (not `openspec`).
+creampi then hides the footers, statuses and overlays that some extensions draw and that it replaces: `pi-notify`,
+`pi-powerline-footer`, `pi-tool-display`, `@vanillagreen/pi-tool-renderer`, `pi-image-view`, `@tian.zuo/pi-token-speed`,
+`pi-interactive-shell`, `@fradser/pi-btw`, Orca's `orca-*` extensions and the OpenSpec status widget. Name one in
+`extensions.keepUI` to keep its own.
 
-### What it promises
+## Where it comes from
 
-Installing an extension must not change anything else in your profile, so it checks that.
+The first start (or `creampi install`) downloads about 100 MB into `~/.local/share/creampi/`: Pi from its GitHub release and
+the packages from the npm registry. creampi carries the exact versions and checksums; a download that does not match is
+refused, and no package's install script runs. After that creampi starts without a network. If the download fails and you
+have a Pi of your own, creampi runs on that one, says so, and tries again at the next start.
 
-1. Before anything runs, it copies the profile's `settings.json` to `settings.json.creampi-backup-<time>` beside it.
-   A `settings.json` that is not valid JSON is never touched.
-2. After each install it compares the file with the original. Every key other than `packages` must be the same, every
-   package that was listed must still be listed, exactly as it was, and the only new entries must be the ones just
-   installed.
-3. If any of that is false, it puts the original file back (with its original permissions), says what moved, and
-   stops. The backup stays where it is.
-4. Only the chosen profile's agent folder is involved. Other profiles, your sessions and your project's `.pi/` are
-   not read or written.
+Your Pi folder (`~/.pi/agent`) stays the only place for sign-ins, sessions, models, MCP servers and skills, so plain `pi` and
+creampi share them. creampi does not write to Pi's settings to load its extensions.
 
-Pi itself still writes inside the profile's agent folder, as it does for any `pi install` (it unpacks the package under
-`npm/`). To undo an install, remove the package the way you would for any Pi package: `pi remove <source>` with the
-profile's `PI_CODING_AGENT_DIR`, or Settings → Packages in creampi.
+**Updates.** Pi and the extensions change when you update creampi, together and tested, never one by one. An older set is
+removed two weeks later, because an open window may still run on it.
 
-After installing, restart creampi (or run `/reload` in a running session) to load the new package.
+**Subagents** load the extensions of Pi's settings, as pi-subagents defines. When your settings say nothing about it (no
+`packages` and no `subagents.defaultExtensions`), creampi gives them `web`, `files` and, when it is on, `claude`. The tracing
+plugin is added unless your settings give them one already.
 
-## Installing by hand
-
-`creampi extensions` is a convenience over Pi's own commands, not a replacement. These do the same:
-
-```sh
-PI_CODING_AGENT_DIR=~/.pi/profiles/work pi install npm:pi-subagents@0.73.1
-```
-
-or open Settings (`F2`) → Packages in creampi and press `i`. Either way the package goes into the settings of the
-profile you are in.
-
-## Pi extensions whose screens creampi replaces
-
-Some popular Pi extensions draw a footer, a status or an overlay that cannot show under creampi's RPC mode. creampi
-draws its own for these, and hides the extension's, so you do not see a duplicate: `pi-notify`,
-`pi-powerline-footer`, `pi-tool-display`, `@vanillagreen/pi-tool-renderer`, `pi-image-view`,
-`@tian.zuo/pi-token-speed`, `pi-interactive-shell`, `@fradser/pi-btw`, Orca's `orca-*` extensions, and the OpenSpec
-status widget. They still load in plain Pi, and creampi leaves them installed. You do not need them for creampi.
-
-If you prefer an extension's own commands, status line or widgets, keep them: name it in `extensions.keepUI` in
-[`config.json`](configuration.md), for example `{"extensions": {"keepUI": ["pi-powerline-footer"]}}`. `creampi doctor`
-lists the replaced extensions your profile has, and Settings › Packages marks each one.
+**pi-lens** keeps what it knows about a project in a folder per project under `~/.local/share/creampi/lens/`. By default it keeps
+all projects in one folder and looks for each of them on disk at every start, which makes Pi stand still when one of them is on
+a slow drive. A project you have not opened for sixty days is forgotten.
 
 ## creampi's own companion extension
 
 creampi ships one small extension of its own, `creampi-bridge.ts`, embedded in the binary. It gives creampi a private
 channel to Pi (for sign-in, the settings window, a few panels, and the session titles and `/btw` side questions, which
 it answers with the running Pi's providers and sign-ins) and is loaded **only** when creampi starts Pi, with
-`-e`; it is never added to your settings, so plain `pi` never shows a `creampi-*` command. `creampi install` copies it
-to `~/.local/share/creampi/`, and `creampi doctor` says whether that copy matches the binary.
+`-e`; it is never added to your settings, so plain `pi` never shows a `creampi-*` command. Each build writes its own copy
+under `~/.local/share/creampi/companion/`.
 
-## For maintainers: adding an extension to the list
+## For maintainers: changing the set
 
-The list is `Catalog()` in `internal/addons/addons.go`. A new entry needs an ID, a title, what it adds and what happens
-without it, and for a package the npm name and a version creampi has been checked against. Tests in
-`internal/addons` check the list is well formed, and the contract tests in `internal/contracts` pin the names creampi
-reads from `pi-lens` and `pi-subagents`.
+- **A version:** change it in `internal/pack/files/pack.json`, run `mise exec -- make pack-lock`, then
+  `CREAMPI_TEST_DOWNLOAD=/tmp/set mise exec -- go test ./internal/pack -run Real` (downloads the set and
+  starts Pi with it) and try it with
+  `LIVE_PACK=1 scripts/live-env.sh run`.
+- **An extension:** also add it to `Items()` in `internal/pack/pack.go`: a short name, what it adds, whether it is on, and which of
+  its files, skills and prompts load. Name only the parts creampi wants: every skill costs context in every request.
+- **Pi:** change `PiVersion` and the four checksums in `internal/pack/install.go` (GitHub lists them on the release), and the
+  version in `.github/workflows/ci.yml`.
+- **Tracing** is a copy of the Langfuse plugin's fork; `internal/pack/files/tracing/README.md` says what was changed.

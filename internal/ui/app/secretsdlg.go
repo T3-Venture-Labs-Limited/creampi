@@ -15,14 +15,14 @@ import (
 // Either may be nil (no bridge): the file still works, a change then applies after a restart.
 func (m *Model) SetSecrets(v *secrets.Vault, s *secrets.Syncer) { m.sec.vault, m.sec.sync = v, s }
 
-// openSecrets is /secrets: the profile's variable names (never values), with n to add one and Enter to open the file.
+// openSecrets is /secrets: the variable names (never values), with n to add one and Enter to open the file.
 func (m *Model) openSecrets() tea.Cmd {
 	v := m.sec.vault
 	if v == nil {
 		return m.showToast("secrets are not available in this session")
 	}
 	_, _, _ = v.Reload() // the file may have been edited
-	f := dialog.Frame{Title: "Secrets · " + m.profileLabel(), Help: "n add · enter open the file in your editor · esc close"}
+	f := dialog.Frame{Title: "Secrets", Help: "n add · enter open the file in your editor · esc close"}
 	names := v.Set().Names()
 	for _, n := range names {
 		f.Items = append(f.Items, dialog.Item{Label: n, Hint: "set"})
@@ -34,13 +34,6 @@ func (m *Model) openSecrets() tea.Cmd {
 	m.picker = "secrets"
 	m.OpenDialog(f)
 	return nil
-}
-
-func (m *Model) profileLabel() string {
-	if m.profile == "" {
-		return "default"
-	}
-	return m.profile
 }
 
 // secretsKey handles the dialog's own letters.

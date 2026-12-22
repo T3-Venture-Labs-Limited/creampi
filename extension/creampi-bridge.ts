@@ -65,6 +65,9 @@ interface Shared {
 	// The folder of creampi's own skill, given at load and removed from the environment as the socket is: when it is
 	// there, the companion offers the skill and adds the short creampi section to the system prompt.
 	skillDir?: string;
+	// What subagents get of creampi's own extensions (a JSON list of "id=path"), and where pi-subagents is.
+	children?: string;
+	subagentsDir?: string;
 	// Requests that need a command context, waiting for /creampi-run <id>.
 	queue: Map<string, { method: string; params: any }>;
 	// Requests this extension sent to creampi (the shell tool), waiting for the answer.
@@ -87,7 +90,7 @@ const typedRegistry = (): { client: string; typed: Map<string, number> } => {
 	return (g[INPUT_ACTOR] = { client: "creampi", typed: new Map<string, number>() });
 };
 
-export default function (pi: any) {
+export default async function (pi: any) {
 	const g = globalThis as any;
 	let st: Shared | undefined = g[KEY];
 	if (!st) {
@@ -99,8 +102,22 @@ export default function (pi: any) {
 		delete process.env.CREAMPI_SOCK;
 		delete process.env.CREAMPI_TOKEN;
 		delete process.env.CREAMPI_SKILL_DIR;
+		st.children = process.env.CREAMPI_CHILD_EXTENSIONS || undefined;
+		st.subagentsDir = process.env.CREAMPI_SUBAGENTS_DIR || undefined;
+		delete process.env.CREAMPI_CHILD_EXTENSIONS;
+		delete process.env.CREAMPI_SUBAGENTS_DIR;
 	}
 	const shared: Shared = st;
+	if (shared.subagentsDir) {
+		// pi-subagents loads the running Pi by a computed name for a subagent it runs in this process, which the standalone Pi
+		// program cannot answer. A stand-in package beside it (internal/pack) hands out what is put here. This is done
+		// before the other extensions load, because a package that failed to load once stays failed.
+		try {
+			(globalThis as any)[Symbol.for("creampi.pi-sdk")] ??= await import("@earendil-works/pi-coding-agent");
+		} catch {
+			/* subagents in the background still work */
+		}
+	}
 	typedRegistry(); // a turn creampi drives says so even before the first typed prompt
 
 	const send = (obj: unknown, isHello = false) => {
@@ -293,7 +310,7 @@ export default function (pi: any) {
 	// One short section in the system prompt that says the session runs in creampi and names the skill. It never changes
 	// during a session, so Pi sends it once; side questions and session titles are model calls of their own and do not get it.
 	const GUIDE_SECTION =
-		"This session runs in creampi, a terminal front end for Pi. The user sees creampi's screen, keys and windows, not Pi's. " +
+		"This session runs in creampi, a version of Pi with its own screen and extensions. The user sees creampi's screen, keys and windows, not Pi's. " +
 		"Before changing Pi's settings, packages, skills, profiles or creampi itself, or when the user reports a problem with creampi, " +
 		"load the `creampi` skill: it says how to do these the creampi way and what to tell the user to press.";
 	const addGuideSection = (opts: any) => {
@@ -1192,13 +1209,33 @@ export default function (pi: any) {
 		},
 	});
 
+	// Subagents load the extensions of Pi's settings, where creampi's own set is not: register the ones they need with
+	// pi-subagents, for as long as the session lasts. Without them a subagent works, with fewer tools.
+	let childReg: { dispose(): void } | undefined;
+	const registerChildren = async (ctx: any) => {
+		childReg?.dispose();
+		childReg = undefined;
+		if (!shared.children || !shared.subagentsDir) return;
+		try {
+			const extensions = (JSON.parse(shared.children) as string[]).map((e) => ({ id: e.slice(0, e.indexOf("=")), path: e.slice(e.indexOf("=") + 1) }));
+			const api: any = await import(shared.subagentsDir + "/src/api/required-child-extensions.js");
+			childReg = api.registerRequiredChildExtensions({ sessionId: ctx.sessionManager.getSessionId(), extensions });
+		} catch {
+			/* another pi-subagents, or the list is refused: subagents run without them */
+		}
+	};
+
 	pi.on("session_start", async (_event: any, ctx: any) => {
+		await registerChildren(ctx);
 		latest = ctx;
 		shared.ctxOpts = undefined; // the sizes of an earlier session or a run before a reload
 		shared.ctxReq = undefined;
 		connect(ctx);
 	});
-	pi.on("session_shutdown", async () => close());
+	pi.on("session_shutdown", async () => {
+		childReg?.dispose();
+		close();
+	});
 
 	// Moves the conversation into another folder, the way pi-powerline-footer's
 	// /cd does: fork the session file into the target, switch Pi to the copy,

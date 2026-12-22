@@ -12,8 +12,7 @@ import (
 	"strings"
 )
 
-// TestedPi is the oldest Pi version creampi's tests run against; CI also runs the newest (see
-// .github/workflows/ci.yml). An older Pi gets a warning, a newer one does not.
+// TestedPi is the oldest Pi creampi is expected to work with when it runs on the user's own (extensions.source "pi").
 const TestedPi = "1.4.0"
 
 // Level is how serious a finding is.
@@ -36,6 +35,8 @@ type Finding struct {
 
 // Env is everything the checks look at, so tests can supply their own.
 type Env struct {
+	// OwnPi is the version of the Pi creampi brings, when that is the one it runs on: the Pi on PATH does not matter then.
+	OwnPi     string
 	Getenv    func(string) string
 	LookPath  func(string) (string, error)
 	ReadFile  func(string) ([]byte, error)
@@ -43,13 +44,12 @@ type Env struct {
 	EvalLinks func(string) (string, error)
 	Home      string
 	AgentDir  string
-	Bridge    []byte // the extension compiled into this binary
 	Version   string
 	GOOS      string // "" behaves as Linux
 }
 
 // System is the real environment.
-func System(bridge []byte, version string) Env {
+func System(version string) Env {
 	home, _ := os.UserHomeDir()
 	agent := os.Getenv("PI_CODING_AGENT_DIR")
 	if agent == "" {
@@ -57,7 +57,7 @@ func System(bridge []byte, version string) Env {
 	}
 	return Env{
 		Getenv: os.Getenv, LookPath: lookPath, ReadFile: os.ReadFile, Stat: os.Stat,
-		EvalLinks: filepath.EvalSymlinks, Home: home, AgentDir: agent, Bridge: bridge, Version: version,
+		EvalLinks: filepath.EvalSymlinks, Home: home, AgentDir: agent, Version: version,
 		GOOS: runtime.GOOS,
 	}
 }
@@ -72,7 +72,9 @@ func Run(e Env) []Finding {
 
 	// Pi
 	piPath, err := e.LookPath("pi")
-	if err != nil {
+	if e.OwnPi != "" {
+		add(OK, "pi", "%s, creampi's own", e.OwnPi)
+	} else if err != nil {
 		add(Fail, "pi", "not found on PATH: creampi needs Pi to run")
 	} else {
 		real := piPath
@@ -94,9 +96,9 @@ func Run(e Env) []Finding {
 
 	// profile
 	if st, err := e.Stat(e.AgentDir); err != nil || !st.IsDir() {
-		add(Warn, "profile", "%s does not exist yet (Pi will create it)", e.AgentDir)
+		add(Warn, "pi folder", "%s does not exist yet (Pi will create it)", e.AgentDir)
 	} else {
-		add(OK, "profile", "%s", e.AgentDir)
+		add(OK, "pi folder", "%s", e.AgentDir)
 		if b, err := e.ReadFile(filepath.Join(e.AgentDir, "settings.json")); err != nil {
 			add(Warn, "settings", "no settings.json")
 		} else if !json.Valid(b) {
@@ -115,16 +117,6 @@ func Run(e Env) []Finding {
 		}
 	}
 
-	// the extension
-	installed := filepath.Join(e.Home, ".local", "share", "creampi", "creampi-bridge.ts")
-	switch b, err := e.ReadFile(installed); {
-	case err != nil:
-		add(Warn, "extension", "not installed (run `creampi install`); creampi uses its built-in copy")
-	case !bytes.Equal(b, e.Bridge):
-		add(Warn, "extension", "%s differs from this build (run `creampi install`)", installed)
-	default:
-		add(OK, "extension", "%s matches this build", installed)
-	}
 	glyphs := "powerline"
 	if b, err := e.ReadFile(filepath.Join(e.Home, ".config", "creampi", "config.json")); err == nil {
 		if !json.Valid(b) {
@@ -231,6 +223,9 @@ func versionParts(v string) []int {
 // PiVersion is the version of the Pi on PATH, read from its package.json: "" when Pi is not found or says none.
 // No process is started.
 func PiVersion(e Env) string {
+	if e.OwnPi != "" {
+		return e.OwnPi
+	}
 	p, err := e.LookPath("pi")
 	if err != nil {
 		return ""

@@ -36,7 +36,7 @@ func TestTheSecretsDialogListsNamesNeverValues(t *testing.T) {
 	m.ed.SetValue("/secrets")
 	pressRun(m, "enter")
 	s := screen(m)
-	for _, want := range []string{"Secrets · default", "RAILWAY_TOKEN", "VERCEL_TOKEN", "n add", "values are never shown"} {
+	for _, want := range []string{"Secrets", "RAILWAY_TOKEN", "VERCEL_TOKEN", "n add", "values are never shown"} {
 		if !strings.Contains(s, want) {
 			t.Errorf("%q missing:\n%s", want, s)
 		}

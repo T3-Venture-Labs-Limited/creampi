@@ -37,6 +37,8 @@ type piResumedMsg struct {
 // updatePi is /update pi.
 func (m *Model) updatePi() tea.Cmd {
 	switch {
+	case m.ownExts != nil:
+		return m.showToast(ownUpdateText)
 	case m.be == nil || m.piPath == "":
 		return m.showToast("updating Pi needs a running Pi session")
 	case m.upi.active:

@@ -39,7 +39,7 @@ type Finding struct {
 }
 
 // Areas are the groups of findings, in the order the window shows them when none is worse than another.
-var Areas = []string{"Profile", "Extensions", "Skills", "MCP servers", "Tools", "Context"}
+var Areas = []string{"Setup", "Extensions", "Skills", "MCP servers", "Tools", "Context"}
 
 // Worst is the worst state among findings, and how many findings there are.
 func Worst(fs []Finding) (State, int) {
@@ -131,16 +131,13 @@ func FromDoctor(fs []DoctorFinding) []Finding {
 		}
 		switch {
 		case f.Name == "pi":
-			out = append(out, Finding{ID: "doctor.pi", Area: "Profile", State: st, Found: f.Text,
+			out = append(out, Finding{ID: "doctor.pi", Area: "Setup", State: st, Found: f.Text,
 				Why: "creampi needs Pi, and features differ between versions", Fix: "install or update Pi (`/update pi` when it runs)"})
 		case f.Name == "settings":
-			out = append(out, Finding{ID: "doctor.settings", Area: "Profile", State: st, Found: "settings.json: " + f.Text,
+			out = append(out, Finding{ID: "doctor.settings", Area: "Setup", State: st, Found: "settings.json: " + f.Text,
 				Why: "a settings file that does not parse is ignored by Pi, and creampi cannot change it", Fix: "fix the JSON by hand, then reload", Go: Go{"settings", "session"}})
-		case f.Name == "extension" && strings.Contains(f.Text, "differs from this build"):
-			out = append(out, Finding{ID: "doctor.extension", Area: "Profile", State: st, Found: "the installed companion extension is not this build's",
-				Why: "creampi's features that need the extension may behave as an older version", Fix: "run `creampi install`", Go: Go{"copy", "creampi install"}})
 		case f.Name == "config":
-			out = append(out, Finding{ID: "doctor.config", Area: "Profile", State: st, Found: f.Text,
+			out = append(out, Finding{ID: "doctor.config", Area: "Setup", State: st, Found: f.Text,
 				Why: "creampi cannot read its own settings, so it uses the defaults", Fix: "fix the JSON in creampi's config file"})
 		}
 	}
@@ -363,7 +360,7 @@ func FromContext(systemChars, toolChars, window int) []Finding {
 	return []Finding{{ID: "context.fixed", Area: "Context", State: Attention,
 		Found: fmt.Sprintf("the fixed context takes %.0f%% of the window (about %dk of %dk tokens)", share*100, (systemChars+toolChars)/4/1000, window/1000),
 		Why:   "it is sent with every request, so it leaves less room for the conversation and costs on each turn",
-		Fix:   "turn off skills and tools this profile does not need: /context lists the largest", Go: Go{"window", "context"}}}
+		Fix:   "turn off skills and tools you do not need: /context lists the largest", Go: Go{"window", "context"}}}
 }
 
 // ---- tracing ----
@@ -381,7 +378,7 @@ func FromTracing(status string) []Finding {
 	return []Finding{{ID: "tracing.off", Area: "Extensions", State: Attention,
 		Found: "tracing is installed but switched off: " + strings.TrimSpace(status),
 		Why:   "the turns are not sent to Langfuse, so there is nothing to review or to annotate with ga",
-		Fix:   "set LANGFUSE_PUBLIC_KEY and LANGFUSE_SECRET_KEY (and LANGFUSE_BASE_URL) in the profile's secrets, or put publicKey, secretKey and baseUrl in langfuse.json in the profile's agent folder; /reload applies it",
+		Fix:   "set LANGFUSE_PUBLIC_KEY and LANGFUSE_SECRET_KEY (and LANGFUSE_BASE_URL) in /secrets, or put publicKey, secretKey and baseUrl in langfuse.json in Pi's agent folder; the next start of creampi uses them",
 		Go:    Go{"window", "secrets"}}}
 }
 
@@ -411,7 +408,7 @@ func FromPackages(list []PackageEntry) []Finding {
 		if !LocalSource(p.Source) || p.Exists {
 			continue
 		}
-		out = append(out, Finding{ID: "pkg.missing." + p.Source, Area: "Profile", State: Broken,
+		out = append(out, Finding{ID: "pkg.missing." + p.Source, Area: "Setup", State: Broken,
 			Found: "package " + p.Source + " points to a folder that does not exist (" + p.Dir + ")",
 			Why:   "Pi skips it, so its tools, commands and skills are not there",
 			Fix:   "correct the path, or remove the entry", Go: Go{"settings", "packages"}})
@@ -462,12 +459,12 @@ func FromChildExtensions(parent []ChildPkg, children []string, listed bool) []Fi
 	return out
 }
 
-// TracingInfo is the information line for a profile without the tracing package: not a finding.
+// TracingInfo is the information line when tracing is off: not a finding.
 func TracingInfo(installed bool) []string {
 	if installed {
 		return nil
 	}
-	return []string{"tracing is not installed: turns are not sent to Langfuse (creampi extensions install langfuse adds it)"}
+	return []string{"tracing is off: turns are not sent to Langfuse (it starts when Langfuse keys are set in /secrets)"}
 }
 
 // ---- updates, as information ----

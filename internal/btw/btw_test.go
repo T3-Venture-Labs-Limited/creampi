@@ -70,16 +70,16 @@ func TestRecentIsCappedAt4000CharactersKeepingTheNewest(t *testing.T) {
 }
 
 func TestArgsAreReadOnlyAndSessionless(t *testing.T) {
-	a := strings.Join(Args(Options{Model: "anthropic/claude"}, "/ctx.md"), " ")
+	a := strings.Join(Args(Options{Model: "anthropic/claude"}, "/ctx.md", "/g.ts"), " ")
 	for _, want := range []string{"--mode rpc", "--no-session", "-ne", "--no-skills", "--tools read,grep,find,ls", "--exclude-tools bash,edit,write,mcp__*", "--model anthropic/claude", "--append-system-prompt /ctx.md"} {
 		if !strings.Contains(a, want) {
 			t.Errorf("args lack %q: %s", want, a)
 		}
 	}
-	if strings.Contains(a, "-e ") {
-		t.Errorf("the side Pi loads no extension: %s", a)
+	if strings.Count(a, " -e ") != 1 || !strings.Contains(a, "-ne -e /g.ts") {
+		t.Errorf("the side Pi loads its guard and no other extension: %s", a)
 	}
-	if b := strings.Join(Args(Options{}, "/c"), " "); strings.Contains(b, "--model") {
+	if b := strings.Join(Args(Options{}, "/c", "/g"), " "); strings.Contains(b, "--model") {
 		t.Errorf("no model: %s", b)
 	}
 }
@@ -227,6 +227,54 @@ func waitSettled(t *testing.T, r *proc.Runner) {
 			}
 		case <-deadline:
 			t.Fatal("timeout")
+		}
+	}
+}
+
+// The separate Pi has no companion extension, so its own guard keeps it out of creampi's state folder.
+func TestTheSidePiCannotReadTheSecretsFile(t *testing.T) {
+	e := harness.New(t)
+	private := filepath.Join(e.Root, "state", "creampi")
+	secret := filepath.Join(private, "secrets", "default.env")
+	if err := os.MkdirAll(filepath.Dir(secret), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(secret, []byte("TOKEN=hush-hush-value\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	open := filepath.Join(e.WorkDir, "open.txt")
+	if err := os.WriteFile(open, []byte("nothing private here\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	side, err := Start(Options{PiPath: harness.PiPath(t), Cwd: e.WorkDir, Model: "fake/fake-1", Env: pi.ChildEnv(e.Environ()),
+		StateDir: filepath.Join(private, "btw"), Private: private})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer side.Close()
+	sent := func(question string) string {
+		t.Helper()
+		from := len(e.Fake.Requests())
+		ch, err := side.Ask(context.Background(), question)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for range ch {
+		}
+		var all strings.Builder
+		for _, r := range e.Fake.Requests()[from:] {
+			all.Write(r)
+		}
+		return all.String()
+	}
+	if got := sent(`CALL read {"path":"` + open + `"}`); !strings.Contains(got, "nothing private here") {
+		t.Fatal("setup: an ordinary file is read")
+	}
+	for _, q := range []string{`CALL read {"path":"` + secret + `"}`, `CALL grep {"pattern":"TOKEN","path":"` + e.Root + `"}`, `CALL grep {"pattern":"TOKEN","path":"` + private + `"}`} {
+		if got := sent(q); strings.Contains(got, "hush-hush-value") {
+			t.Errorf("%s: the secret went to the model", q)
+		} else if !strings.Contains(got, "private and cannot be read") {
+			t.Errorf("%s: it was not refused", q)
 		}
 	}
 }

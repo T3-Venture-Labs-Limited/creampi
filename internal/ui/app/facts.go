@@ -200,63 +200,6 @@ func (m *Model) lookupBranch() tea.Cmd {
 	}
 }
 
-// noteUsage records streamed token usage so the mode line can show a live rate: the reply's
-// tokens over the time since the reply began.
-func (m *Model) noteUsage(raw json.RawMessage) {
-	var u struct {
-		Usage struct {
-			Output int `json:"output"`
-		} `json:"usage"`
-	}
-	if json.Unmarshal(raw, &u) != nil || u.Usage.Output <= 0 {
-		return
-	}
-	m.msgOut = u.Usage.Output
-	if m.msgStart.IsZero() {
-		m.msgStart = m.now()
-	}
-	if el := m.now().Sub(m.msgStart); el >= 200*time.Millisecond {
-		m.tps = float64(u.Usage.Output) / el.Seconds()
-		m.hasTPS, m.tpsLive = true, true
-	}
-}
-
-// endReplyRate adds a finished reply to the run's totals. The final message's usage is the
-// authority: a provider may report nothing while streaming.
-func (m *Model) endReplyRate(raw json.RawMessage) {
-	var e struct {
-		Message struct {
-			Usage struct {
-				Output int `json:"output"`
-			} `json:"usage"`
-		} `json:"message"`
-	}
-	if json.Unmarshal(raw, &e) == nil && e.Message.Usage.Output > m.msgOut {
-		m.msgOut = e.Message.Usage.Output
-	}
-	if m.msgOut > 0 && !m.msgStart.IsZero() {
-		m.runOut += m.msgOut
-		m.runGen += m.now().Sub(m.msgStart)
-	}
-	m.msgStart, m.msgOut = time.Time{}, 0
-}
-
-// finishTurn replaces the live rate with the run's average over the time spent writing
-// replies; the time tools ran is not in it.
-func (m *Model) finishTurn() {
-	out, gen := m.runOut, m.runGen
-	if m.msgOut > 0 && !m.msgStart.IsZero() { // a reply that never got its message_end
-		out += m.msgOut
-		gen += m.now().Sub(m.msgStart)
-	}
-	if out > 0 && gen > 0 {
-		m.tps = float64(out) / gen.Seconds()
-		m.hasTPS = true
-	}
-	m.tpsLive = false
-	m.msgStart, m.msgOut, m.runOut, m.runGen = time.Time{}, 0, 0, 0
-}
-
 // filesFrom lists edit and write paths on the active branch, once each.
 func filesFrom(raw []json.RawMessage) []string {
 	var out []string
@@ -312,7 +255,7 @@ func (m *Model) noteFile(name string, args json.RawMessage) {
 
 func (m *Model) sideData() sidebar.Data {
 	d := sidebar.Data{
-		Tall: m.h >= 40, Look: m.logoLook(), Version: Version, Profile: m.profile, Title: m.sessionTitle(),
+		Tall: m.h >= 40, Look: m.logoLook(), Version: Version, Title: m.sessionTitle(),
 		Phase:  m.motionPhase() + 1,
 		Lines:  m.sessionLines(),
 		Scroll: m.sideScroll, Focused: m.focus == keys.Sidebar, Sel: m.sideSel,
@@ -449,7 +392,7 @@ func (m *Model) applyFacts(msg factsMsg) (tea.Model, tea.Cmd) {
 	if c, ok := m.be.(interface{ Cwd() string }); ok {
 		if cwd := c.Cwd(); cwd != "" && cwd != m.cwd {
 			if m.cwd != cwd {
-				m.cwd = cwd
+				m.SetCwd(cwd)
 				m.refreshReasoning() // the project's settings may differ
 			}
 			m.resetLens()
@@ -500,7 +443,7 @@ type noticesMsg []NoticeMsg
 // SetAgentDir fills the Extensions section from Pi's settings. Display only.
 func (m *Model) SetAgentDir(dir string) {
 	m.agentDir = dir
-	m.exts = pi.ListExtensions(dir)
+	m.exts = m.listExtensions(dir)
 	m.refreshReasoning()
 }
 
@@ -634,11 +577,7 @@ func (m *Model) noteBefore(row *chat.ToolRow, name string, args json.RawMessage)
 	if p == "" {
 		return
 	}
-	if strings.HasPrefix(p, "~/") {
-		p = filepath.Join(m.homeDir(), p[2:])
-	} else if !filepath.IsAbs(p) {
-		p = filepath.Join(m.cwd, p)
-	}
+	p = m.absPath(p)
 	info, err := os.Stat(p)
 	switch {
 	case os.IsNotExist(err):
@@ -651,35 +590,26 @@ func (m *Model) noteBefore(row *chat.ToolRow, name string, args json.RawMessage)
 	}
 }
 
-// SetProfile names the Pi profile creampi runs under. The default profile is not named:
-// the start screen and the window title only say something when there is something to tell.
-func (m *Model) SetProfile(name string) {
-	if name == "default" {
-		name = ""
+// absPath is a path of a tool call as an absolute one.
+func (m *Model) absPath(p string) string {
+	if strings.HasPrefix(p, "~/") {
+		return filepath.Join(m.homeDir(), p[2:])
 	}
-	m.profile = name
+	if !filepath.IsAbs(p) {
+		return filepath.Join(m.cwd, p)
+	}
+	return p
 }
 
 // AddNotice keeps a notice in the notifications list from outside the update loop (start-up).
 func (m *Model) AddNotice(level, text string) { _ = m.announce(level, text) }
 
-// ProfileRef is a Pi profile creampi found when it started: its name and its agent folder.
-type ProfileRef struct{ Name, AgentDir string }
-
-// SetProfiles gives the Skills tab the profiles found at start. It is never filled again while creampi runs, because
-// finding profiles runs the user's launcher scripts.
-func (m *Model) SetProfiles(list []ProfileRef) { m.profiles = list }
-
-// otherProfiles are the found profiles other than the one running, by agent folder.
-func (m *Model) otherProfiles() []ProfileRef {
-	var out []ProfileRef
-	for _, p := range m.profiles {
-		if sameDir(p.AgentDir, m.agentDir) {
-			continue
-		}
-		out = append(out, p)
+// listExtensions are the extensions Pi runs with: creampi's own set, or those of Pi's settings.
+func (m *Model) listExtensions(agentDir string) []pi.Extension {
+	if m.ownExts != nil {
+		return append([]pi.Extension(nil), m.ownExts...)
 	}
-	return out
+	return pi.ListExtensions(agentDir)
 }
 
 func sameDir(a, b string) bool {

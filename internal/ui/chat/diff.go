@@ -53,6 +53,9 @@ func writeDiff(t *ToolRow) []diffLine {
 	return out
 }
 
+// maxColouredDiff is the longest diff whose lines are coloured by file type: each line goes through the highlighter.
+const maxColouredDiff = 1500
+
 // editBody shows an edit as a coloured diff, side by side on a wide chat.
 func editBody(t *ToolRow, c bodyCtx) toolBody {
 	if t.Status == ToolError {
@@ -62,7 +65,15 @@ func editBody(t *ToolRow, c bodyCtx) toolBody {
 	if len(lines) == 0 {
 		return plainBody(t, c)
 	}
-	if c.want > 0 { // collapsed: begin one context line before the first change
+	rows, total := diffRows(lines, t.str("path"), c, c.want)
+	return toolBody{lines: rows, total: total}
+}
+
+// diffRows draws a diff of the file called name for the chat: syntax colours, and tinted lines behind what was added and
+// removed. want is how many rows to give (0 for all); a cut diff begins one line before the first change. total is how
+// many rows there are in all.
+func diffRows(lines []diffLine, name string, c bodyCtx, want int) (rows []string, total int) {
+	if want > 0 {
 		first := 0
 		for first < len(lines) && lines[first].Sign != '+' && lines[first].Sign != '-' {
 			first++
@@ -73,11 +84,15 @@ func editBody(t *ToolRow, c bodyCtx) toolBody {
 	}
 	th := c.st.T
 	pal := diffview.Palette{Faint: c.st.Faint, Muted: c.st.Muted, Add: c.add, Del: c.del,
-		WordAdd: diffview.Mix(th.DiffAdd, th.Bg, 0.55), WordDel: diffview.Mix(th.DiffDel, th.Bg, 0.55)}
-	rows := diffview.Render(lines, c.width, c.full >= wideDiff, pal, diffview.Options{Words: true}, nil).Rows
-	show := rows
-	if c.want > 0 && len(rows) > c.want {
-		show = rows[:c.want]
+		WordAdd: diffview.Mix(th.DiffAdd, th.Bg, 0.6), WordDel: diffview.Mix(th.DiffDel, th.Bg, 0.6),
+		LineAdd: diffview.Mix(th.DiffAdd, th.Bg, 0.84), LineDel: diffview.Mix(th.DiffDel, th.Bg, 0.84)}
+	if c.hl != nil && len(lines) <= maxColouredDiff {
+		pal.Hl = diffview.ColourFor(c.hl, name)
 	}
-	return toolBody{lines: show, total: len(rows)}
+	rows = diffview.Render(lines, c.width, c.full >= wideDiff, pal, diffview.Options{Words: true}, nil).Rows
+	total = len(rows)
+	if want > 0 && total > want {
+		rows = rows[:want]
+	}
+	return rows, total
 }

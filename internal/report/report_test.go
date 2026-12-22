@@ -14,8 +14,8 @@ func env(m map[string]string) func(string) string { return func(k string) string
 func base() Input {
 	return Input{
 		Version: "0.2.0", Commit: "abc1234", PiVersion: "1.5.0", GOOS: "linux", GOARCH: "amd64",
-		Getenv:  env(map[string]string{"TERM": "xterm-256color", "TERM_PROGRAM": "tmux", "TERM_PROGRAM_VERSION": "3.8", "COLORTERM": "truecolor", "TMUX": "/tmp/tmux-1/default,1,0"}),
-		Profile: "work", Home: "/home/me",
+		Getenv:   env(map[string]string{"TERM": "xterm-256color", "TERM_PROGRAM": "tmux", "TERM_PROGRAM_VERSION": "3.8", "COLORTERM": "truecolor", "TMUX": "/tmp/tmux-1/default,1,0"}),
+		Home:     "/home/me",
 		Findings: []Line{{"ok", "pi", "/home/me/.local/bin/pi (1.5.0)"}, {"warn", "claims", "session manager records not found"}},
 		Optional: []Line{{"ok", "subagents", "found (0.73.1): Subagent fleet"}, {"ok", "openspec", "optional, not found: no OpenSpec panel"}},
 	}
@@ -25,8 +25,8 @@ func TestTheReportHasVersionsSystemTerminalFindingsAndOptionalExtensionsAndNoLog
 	out := Build(base())
 	for _, want := range []string{
 		"- creampi: 0.2.0 (abc1234)", "- Pi: 1.5.0", "- OS: linux/amd64",
-		"- Terminal: TERM=xterm-256color, TERM_PROGRAM=tmux, COLORTERM=truecolor", "- tmux: 3.8", "- Profile: work",
-		"**Findings for this profile**", "warn  claims", "**Optional extensions**", "subagents   found (0.73.1)",
+		"- Terminal: TERM=xterm-256color, TERM_PROGRAM=tmux, COLORTERM=truecolor", "- tmux: 3.8",
+		"**Findings**", "warn  claims", "**Extensions**", "subagents   found (0.73.1)",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q:\n%s", want, out)

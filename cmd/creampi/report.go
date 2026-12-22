@@ -7,11 +7,11 @@ import (
 	"runtime/debug"
 	"strings"
 
-	"github.com/T3-Venture-Labs-Limited/creampi/internal/addons"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/config"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/debuglog"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/doctor"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/guide"
+	"github.com/T3-Venture-Labs-Limited/creampi/internal/pack"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/report"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/secrets"
 )
@@ -32,7 +32,7 @@ func commit() string {
 
 // buildReport is `creampi doctor --report`: the block of facts a bug report needs. It starts no program; the secrets of the
 // profile are hidden by name and the home folder as ~ (see internal/report).
-func buildReport(sys doctor.Env, profileName string, findings, optional []doctor.Finding, withLog bool) string {
+func buildReport(sys doctor.Env, findings, optional []doctor.Finding, withLog bool) string {
 	line := func(fs []doctor.Finding) []report.Line {
 		var out []report.Line
 		for _, f := range fs {
@@ -51,10 +51,10 @@ func buildReport(sys doctor.Env, profileName string, findings, optional []doctor
 		}
 	}
 	state := stateDir()
-	vault := secrets.NewVault(secretsPath(state, profileName, sys.AgentDir, sys.Home))
+	vault := secrets.NewVault(secretsPath(state, sys.AgentDir, sys.Home))
 	in := report.Input{
 		Version: version, Commit: commit(), PiVersion: doctor.PiVersion(sys), Getenv: os.Getenv,
-		Profile: profileName, AgentDir: sys.AgentDir, Findings: line(plain), Optional: line(optional), WithLog: withLog,
+		AgentDir: sys.AgentDir, Findings: line(plain), Optional: line(optional), WithLog: withLog,
 		Home: sys.Home, HomeAlso: resolved(sys.Home), Scrub: vault.ScrubReport,
 	}
 	if withLog {
@@ -90,7 +90,7 @@ func guideEnv(home string, cfg config.File, dlog *debuglog.Log) []string {
 	if !cfg.AgentGuideOn() {
 		return nil
 	}
-	dir, err := guide.Write(guide.DataDir(home), guide.Facts{Version: version, Commit: commit(), Tracker: tracker, Addons: addons.Catalog()})
+	dir, err := guide.Write(guide.DataDir(home), guide.Facts{Version: version, Commit: commit(), Tracker: tracker, Items: pack.Items()})
 	if err != nil {
 		dlog.Printf("the creampi skill was not written: %v", err)
 		return nil

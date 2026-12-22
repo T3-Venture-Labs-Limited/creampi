@@ -622,8 +622,35 @@ func (r *renderer) gutter(l Line) string {
 	return r.p.Faint.Render(pad(l.Old, r.nw)+" "+pad(l.New, r.nw)) + " "
 }
 
+// lineBg is the background of a whole line of this kind, or nil.
+func (r *renderer) lineBg(sign rune) color.Color {
+	switch sign {
+	case Added:
+		return r.p.LineAdd
+	case Removed:
+		return r.p.LineDel
+	}
+	return nil
+}
+
+// tint puts the line's background behind each of its rows, width cells wide.
+func (r *renderer) tint(rows []string, sign rune, width int) []string {
+	bg := r.lineBg(sign)
+	if bg == nil {
+		return rows
+	}
+	for i, row := range rows {
+		rows[i] = Underlay(row, width, bg, false)
+	}
+	return rows
+}
+
 // uniRows draws line i as a unified row, or several when it wraps.
 func (r *renderer) uniRows(i int) []string {
+	return r.tint(r.uniPlain(i), r.lines[i].Sign, r.width)
+}
+
+func (r *renderer) uniPlain(i int) []string {
 	l := r.lines[i]
 	p := r.p
 	gutter := r.gutter(l)
@@ -746,11 +773,11 @@ func (r *renderer) splitRows(oldIdx, newIdx int) []string {
 	default:
 		if oldIdx >= 0 {
 			l := r.lines[oldIdx]
-			left = r.cell(l.Old, l.Text, p.Del, r.mask(oldIdx), half, false)
+			left = r.tint(r.cell(l.Old, l.Text, p.Del, r.mask(oldIdx), half, false), l.Sign, cellW)
 		}
 		if newIdx >= 0 {
 			l := r.lines[newIdx]
-			right = r.cell(l.New, l.Text, p.Add, r.mask(newIdx), half, false)
+			right = r.tint(r.cell(l.New, l.Text, p.Add, r.mask(newIdx), half, false), l.Sign, cellW)
 		}
 	}
 	n := max(len(left), len(right), 1)

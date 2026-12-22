@@ -1,0 +1,9 @@
+{
+  "name": "@earendil-works/pi-coding-agent",
+  "version": "PI_VERSION",
+  "description": "Stand-in for the running Pi, see index.js",
+  "license": "MIT",
+  "type": "commonjs",
+  "main": "./index.js",
+  "exports": { ".": "./index.js", "./package.json": "./package.json" }
+}

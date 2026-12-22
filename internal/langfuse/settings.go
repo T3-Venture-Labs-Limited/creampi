@@ -26,7 +26,7 @@ type Problem struct{ Text string }
 func (p *Problem) Error() string { return p.Text }
 
 // NotSetUp is the answer when no keys exist (or the plugin's switch is off): nothing is sent.
-var NotSetUp = &Problem{"tracing is not set up for this profile: set LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY and LANGFUSE_BASE_URL (profile secrets or the environment), or put publicKey, secretKey and baseUrl in langfuse.json in the profile's agent folder"}
+var NotSetUp = &Problem{"tracing is not set up: set LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY and LANGFUSE_BASE_URL (/secrets or the environment), or put publicKey, secretKey and baseUrl in langfuse.json in Pi's agent folder"}
 
 // Load reads the settings in the order the Langfuse Pi plugin reads them: the variables first (creampi's environment and the
 // profile's secrets, joined into getenv by the caller), else langfuse.json in the agent folder (readFile gives its content, or an

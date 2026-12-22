@@ -7,21 +7,24 @@ import (
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/ui/diffview"
 )
 
-// EditedFile is a file the agent's last turn edited or wrote, with the diff its tools showed.
+// EditedFile is a file a tool call changed, with the diff.
 type EditedFile struct {
 	Path           string
 	Lines          []diffview.Line
 	Added, Removed int
-	// New marks a file the turn created (a write with no earlier version).
+	// New marks a file the turn created (a write with no earlier version, or a command that made it).
 	New bool
+	// Deleted marks a file that is gone, and Note says why there is no diff ("binary").
+	Deleted bool
+	Note    string
 }
 
 // Path is the file an edit or write call works on.
 func (t *ToolRow) Path() string { return t.str("path") }
 
-// LastTurnEdits lists, in the order they were first touched, the files the edit and write calls
-// since the last user message changed. A file edited several times has its diffs joined with a
-// gap between them. A call that failed changed nothing and is left out.
+// LastTurnEdits lists, in the order they were first touched, the files the tool calls since the last user message changed:
+// what edit and write calls did, and what commands were seen to change (see SetChanges). A file changed several times has
+// its diffs joined with a gap between them. A failed edit changed nothing and is left out.
 func LastTurnEdits(items []Item) []EditedFile {
 	start := 0
 	for i, it := range items {
@@ -29,11 +32,39 @@ func LastTurnEdits(items []Item) []EditedFile {
 			start = i + 1
 		}
 	}
+	return editsOf(items[start:])
+}
+
+func editsOf(items []Item) []EditedFile {
 	var out []EditedFile
 	at := map[string]int{}
-	for _, it := range items[start:] {
+	add := func(t *ToolRow, f EditedFile) {
+		key := t.clock.abs(f.Path)
+		i, seen := at[key]
+		if !seen {
+			at[key] = len(out)
+			out = append(out, f)
+			return
+		}
+		have := &out[i]
+		if len(have.Lines) > 0 && len(f.Lines) > 0 {
+			have.Lines = append(have.Lines[:len(have.Lines):len(have.Lines)], diffview.Line{Sign: diffview.Gap})
+		}
+		have.Lines = append(have.Lines, f.Lines...)
+		have.Deleted = f.Deleted
+		if f.Note != "" {
+			have.Note = f.Note
+		}
+	}
+	for _, it := range items {
 		t, ok := it.(*ToolRow)
-		if !ok || (t.Name != "edit" && t.Name != "write") || t.Status == ToolError || t.Status == ToolPending {
+		if !ok {
+			continue
+		}
+		for _, f := range t.changes { // a command that failed can still have changed files
+			add(t, f)
+		}
+		if (t.Name != "edit" && t.Name != "write") || t.Status == ToolError || t.Status == ToolPending {
 			continue
 		}
 		path := t.Path()
@@ -47,20 +78,7 @@ func LastTurnEdits(items []Item) []EditedFile {
 		if path == "" || len(lines) == 0 {
 			continue
 		}
-		i, seen := at[path]
-		if !seen {
-			i = len(out)
-			at[path] = i
-			out = append(out, EditedFile{Path: path})
-		}
-		f := &out[i]
-		if seen {
-			f.Lines = append(f.Lines, diffview.Line{Sign: diffview.Gap})
-		}
-		f.Lines = append(f.Lines, lines...)
-		if t.Name == "write" && t.before.known && !t.before.existed && !seen {
-			f.New = true
-		}
+		add(t, EditedFile{Path: path, Lines: lines, New: t.Name == "write" && t.before.known && !t.before.existed})
 	}
 	for i := range out {
 		out[i].Added, out[i].Removed = diffview.Counts(out[i].Lines)

@@ -16,8 +16,7 @@ import (
 )
 
 type skillsLoadedMsg struct {
-	inv   skills.Inventory
-	profs []profState // the other profiles' settings and skills, read with the same call
+	inv skills.Inventory
 }
 
 func (m *Model) homeDir() string {
@@ -35,19 +34,15 @@ func (m *Model) loadSkills() tea.Cmd {
 		return nil
 	}
 	set, cwd, home, cmds := m.set.set, m.cwd, m.homeDir(), append(m.commands[:0:0], m.commands...)
-	others := m.otherProfiles()
 	return func() tea.Msg {
 		inv := skills.Discover(skills.Options{Home: home, Cwd: cwd, Set: set})
 		inv.MarkLoaded(cmds, len(cmds) > 0)
-		return skillsLoadedMsg{inv: inv, profs: readProfiles(others, cwd, home)}
+		return skillsLoadedMsg{inv: inv}
 	}
 }
 
 func (m *Model) skillsLoaded(msg skillsLoadedMsg) tea.Cmd {
 	m.set.skills, m.set.skillsReady = msg.inv, true
-	if msg.profs != nil || len(m.otherProfiles()) == 0 {
-		m.set.profs = msg.profs
-	}
 	m.refreshSettings()
 	return nil
 }
@@ -149,9 +144,6 @@ func (m *Model) skillPreview() []string {
 		line += " · session: off"
 	}
 	out = append(out, line)
-	if pl := m.profilesLine(s); pl != "" {
-		out = append(out, pl)
-	}
 	out = append(out, "updated from: "+m.skillSourceOf(s).text)
 	switch {
 	case s.Disagree:
@@ -178,7 +170,7 @@ func (m *Model) skillsKey(k string) (tea.Cmd, bool) {
 	}
 	if m.ownSkill(s) {
 		switch k {
-		case "enter", "space", "u", "p", "r", "P", "C", "m", "M", "U":
+		case "enter", "space", "u", "p", "r", "C", "m", "M", "U":
 			return m.showToast("creampi's own skill: o for this session, Agent guide in Appearance for good"), true
 		}
 	}
@@ -193,8 +185,6 @@ func (m *Model) skillsKey(k string) (tea.Cmd, bool) {
 		return m.editSkill(s, m.scopeLayer(), skills.Inherit), true
 	case "o":
 		return m.sessionToggleSkill(s), true
-	case "P":
-		return m.skillOtherProfile(s), true
 	case "C":
 		return m.askCopySkill(s), true
 	case "m", "M": // many: `a` is Apply in every Settings window, so the group keys are m and M
@@ -207,11 +197,7 @@ func (m *Model) skillsKey(k string) (tea.Cmd, bool) {
 
 // skillsHelp is the Skills tab's key line.
 func (m *Model) skillsHelp() string {
-	h := "enter toggle · u user · p project · o session · r reset · m/M group · C copy · U update"
-	if len(m.otherProfiles()) > 0 {
-		h = strings.Replace(h, "· C copy", "· P profile · C copy", 1)
-	}
-	return h
+	return "enter toggle · u user · p project · o session · r reset · m/M group · C copy · U update"
 }
 
 // toggleSkill turns the skill off if Pi has it on, else on, at one scope.
@@ -250,7 +236,7 @@ func (m *Model) sessionToggleSkill(s skills.Skill) tea.Cmd {
 	if !off && !s.Effective() {
 		return m.showToast("only a loaded skill can be turned off for this session")
 	}
-	return tea.Batch(m.toggleSkillOff(s.File, !off), func() tea.Msg { return skillsLoadedMsg{inv: m.set.skills, profs: m.set.profs} })
+	return tea.Batch(m.toggleSkillOff(s.File, !off), func() tea.Msg { return skillsLoadedMsg{inv: m.set.skills} })
 }
 
 var _ = filepath.Join

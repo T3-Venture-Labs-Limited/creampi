@@ -189,6 +189,10 @@ func (l *List) setFold(summary string, members []string) {
 // hiddenAt reports whether item i is folded away: a member of a summary that is
 // in the list and not expanded.
 func (l *List) hiddenAt(i int) bool {
+	if tf, ok := l.items[i].(*TurnFiles); ok { // an opened fold shows the rows, and the diffs in them
+		fi, ok := l.byID[tf.summary]
+		return ok && l.effective(fi)
+	}
 	f, ok := l.fold[l.items[i].ID()]
 	if !ok {
 		return false

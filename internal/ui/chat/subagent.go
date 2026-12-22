@@ -554,6 +554,14 @@ func (t *ToolRow) subView() SubView {
 	if t.Status < ToolOK {
 		t.rememberStarts(&v)
 	}
+	if t.Status == ToolError { // the call failed: nothing it started is still being waited for
+		for i := range v.Children {
+			switch v.Children[i].State {
+			case "queued", "running", "attention":
+				v.Children[i].State = "failed"
+			}
+		}
+	}
 	return v
 }
 

@@ -70,7 +70,7 @@ func (m *Model) streamEvent(typ string, raw json.RawMessage) bool {
 		switch e.Message.Role {
 		case "assistant":
 			m.blocks = map[int]*block{}
-			m.msgStart, m.msgOut = m.now(), 0
+			m.rate.beginReply(m.now())
 		case "user", "custom", "bashExecution":
 			if it := itemFor(m.nextID("l"), e.Message, m.factory()); it != nil {
 				if _, dup := m.list.Get(it.ID()); !dup { // custom messages have stable ids

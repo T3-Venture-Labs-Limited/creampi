@@ -19,24 +19,19 @@ func TestDoctorFindingsKeepTheProfilesProblemsAndLeaveTheMachinesOut(t *testing.
 		{2, "pi", "not found on PATH: creampi needs Pi to run"},
 		{1, "settings", "no settings.json"},
 		{2, "settings", "settings.json is not valid JSON"},
-		{1, "extension", "not installed (run `creampi install`); creampi uses its built-in copy"},
-		{1, "extension", "/x/creampi-bridge.ts differs from this build (run `creampi install`)"},
 		{1, "wl-copy", "not found (copy)"},
 		{1, "terminal", "TERM=xterm without truecolor"},
 		{2, "config", "~/.config/creampi/config.json is not valid JSON"},
 	})
-	want := "doctor.pi,doctor.settings,doctor.settings,doctor.extension,doctor.config"
+	want := "doctor.pi,doctor.settings,doctor.settings,doctor.config"
 	if got := ids(fs); got != want {
 		t.Fatalf("%s, want %s", got, want)
 	}
 	if fs[0].State != Broken || fs[1].State != Attention || fs[2].State != Broken {
 		t.Errorf("states %v %v %v", fs[0].State, fs[1].State, fs[2].State)
 	}
-	if fs[3].Go.Kind != "copy" || fs[3].Go.Arg != "creampi install" {
-		t.Errorf("a mismatched companion is fixed by a command that can be copied: %+v", fs[3].Go)
-	}
 	for _, f := range fs {
-		if f.Why == "" || f.Fix == "" || f.Area != "Profile" {
+		if f.Why == "" || f.Fix == "" || f.Area != "Setup" {
 			t.Errorf("every finding says why and how: %+v", f)
 		}
 	}
@@ -175,7 +170,7 @@ func TestUpdatesAreInformationAndNeverFindings(t *testing.T) {
 func TestWorstAndSortPutTheWorstFirst(t *testing.T) {
 	fs := []Finding{
 		{ID: "a", Area: "Tools", State: Attention, Found: "z"},
-		{ID: "b", Area: "Profile", State: Broken, Found: "y"},
+		{ID: "b", Area: "Setup", State: Broken, Found: "y"},
 		{ID: "c", Area: "Skills", State: Attention, Found: "a"},
 		{ID: "d", Area: "Tools", State: Attention, Found: "a"},
 	}
@@ -199,7 +194,7 @@ func TestTracingThatIsInstalledAndReportsItIsOffIsAFinding(t *testing.T) {
 	if len(fs) != 1 || fs[0].ID != "tracing.off" || fs[0].State != Attention || fs[0].Area != "Extensions" {
 		t.Fatalf("%+v", fs)
 	}
-	for _, want := range []string{"switched off", "LANGFUSE_PUBLIC_KEY", "langfuse.json", "/reload"} {
+	for _, want := range []string{"switched off", "LANGFUSE_PUBLIC_KEY", "langfuse.json", "next start"} {
 		if !strings.Contains(fs[0].Found+fs[0].Why+fs[0].Fix, want) {
 			t.Errorf("the finding lacks %q: %+v", want, fs[0])
 		}
@@ -222,7 +217,7 @@ func TestFromPackagesFindsALocalFolderThatIsGone(t *testing.T) {
 		{Source: "git@github.com:o/r", Dir: "/x/git@github.com:o/r"},
 		{Source: "ssh://git@host/o/r", Dir: "/x/git/host/o/r"},
 	})
-	if len(fs) != 1 || fs[0].State != Broken || fs[0].Area != "Profile" || !strings.Contains(fs[0].Found, "../../repos/some-extension") || !strings.Contains(fs[0].Found, "/home/u/repos/some-extension") {
+	if len(fs) != 1 || fs[0].State != Broken || fs[0].Area != "Setup" || !strings.Contains(fs[0].Found, "../../repos/some-extension") || !strings.Contains(fs[0].Found, "/home/u/repos/some-extension") {
 		t.Fatalf("%+v", fs)
 	}
 	if fs[0].Go != (Go{"settings", "packages"}) {

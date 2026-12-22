@@ -70,7 +70,6 @@ func smallStates(t *testing.T) map[string]func(w, h int) *Model {
 		m := newModel(modelBackend(false))
 		m.Resize(w, h)
 		m.cwd, m.branch, m.model, m.modelName, m.thinking = dir, "dev-152", "p/m", "A Rather Long Model Name", "high"
-		m.SetProfile("pi-dev")
 		m.sessionName = "a session with quite a long name to cut"
 		conversation(m, 6)
 		m.Update(ev("tool_execution_start", `{"toolCallId":"c","toolName":"bash","args":{"command":"seq 1 30"}}`))
@@ -78,7 +77,7 @@ func smallStates(t *testing.T) map[string]func(w, h int) *Model {
 		m.ds.cwd, m.ds.stat, m.ds.known = dir, gitdiff.Stat{Added: 20900, Removed: 518}, true
 		p := 83.0
 		m.percent = &p
-		m.hasTPS, m.tps, m.compactions = true, 48.7, 2
+		m.rate.has, m.rate.tps, m.compactions = true, 48.7, 2
 		return m
 	}
 	return map[string]func(w, h int) *Model{

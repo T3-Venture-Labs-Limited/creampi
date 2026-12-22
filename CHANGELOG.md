@@ -9,7 +9,41 @@ developer. A git hook refuses a push that does not (`make hooks` installs it). S
 
 ## [Unreleased]
 
+### Changed
+- **creampi comes complete.** It brings the Pi it runs on (1.10.0) and its extensions: subagents, diagnostics, memory, the
+  live-session guard, web and file search, and tracing when Langfuse keys are set; `claude`, `recall` and `ponytail` are there to
+  switch on. The first start (or `creampi install`) downloads them, about 100 MB, checked against checksums creampi carries. You no longer
+  need Pi first. `creampi extensions` lists them, `on`/`off` switches one, `add PATH` loads one of your own, and `use pi` goes back to the Pi
+  on your `PATH` with the extensions of its settings.
+- **Extensions installed in Pi no longer load in creampi** unless you add them (or `use pi`). Sign-ins, sessions, models, MCP servers and
+  skills are still shared, and plain `pi` is not touched.
+- **One setup instead of profiles.** The profile list at start, `--profile`, `--here`, `creampi profiles` and the `profiles` object of
+  `config.json` are gone. `PI_CODING_AGENT_DIR` still points creampi at another Pi folder.
+- **The window opens at once**, in about a tenth of a second, and Pi starts behind it. What you type meanwhile is kept, and `enter`
+  sends it as soon as Pi is ready.
+- `/update` and `/update pi` apply only with `creampi extensions use pi`; otherwise Pi and the extensions change with creampi.
+
 ### Added
+- **Diffs of what shell commands change.** A command that changes files shows their diffs in its row (inside a git repository).
+- **Files changed**: a finished turn shows every file it changed, with its diff, between the folded work and the answer.
+- Syntax colours and tinted lines in the chat's diffs, coloured commands and command output, and a colour for each kind of tool.
+- Settings for Pi's four notices (cache misses, cache warming, compaction costs, dropped reasoning), and no more rows for two settings Pi
+  removed.
+
+### Fixed
+- **The token rate** was near 1 tok/s for Anthropic models, which report one token until a reply ends. It is now estimated from the
+  text while a reply streams (marked `~`) and is the provider's count as soon as the reply ends.
+- **Omarchy themes**: text and tool output had the same colour in most of them, and hints and line numbers could be almost invisible.
+  The levels now differ and can be read in every theme.
+- **Slow starts from pi-lens.** It looked on disk for every project it knew at each start, with Pi standing still, which took a second or
+  two when one of them was on a network drive. creampi gives it a folder per project.
+- **Subagents that run in the foreground** (`async: false`) failed with "Cannot find package '@earendil-works/pi-coding-agent'" on the
+  standalone Pi program. They work with creampi's own set.
+- A creampi that was built but not installed loaded the companion extension of the installed one. Each build now loads its own.
+- A subagent call that failed no longer says it is waiting for the subagent.
+- `/btw` answered by a separate Pi (when the companion extension is not connected) could read the secrets file. It is refused now.
+
+### Added in the first release
 - **The first public release of creampi** (0.1.0-dev), a terminal UI for the Pi coding agent. It was developed in
   private until now; this summary describes what it does today.
 - **creampi is MIT licensed.** A `LICENSE` file (copyright T3 Venture Labs Limited) is in the repository and in every

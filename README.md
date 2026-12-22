@@ -3,15 +3,15 @@
 </p>
 
 <p align="center">
-  <b>A terminal front end for the <a href="https://github.com/earendil-works/pi">Pi</a> coding agent:</b><br>
-  a readable chat, live subagents, real panels, and a mouse that works.
+  <b>A complete, opinionated <a href="https://github.com/earendil-works/pi">Pi</a> coding agent:</b><br>
+  its extensions built in, a readable chat with every diff, live subagents, real panels, and a mouse that works.
 </p>
 
 <p align="center">
   <a href="#see-it-in-action">See it in action</a> ·
   <a href="#install">Install</a> ·
   <a href="#quick-start">Quick start</a> ·
-  <a href="#optional-extensions">Optional extensions</a> ·
+  <a href="#what-it-comes-with">What it comes with</a> ·
   <a href="#configuration">Configuration</a> ·
   <a href="#documentation">Documentation</a>
 </p>
@@ -19,7 +19,7 @@
 <p align="center">
   <a href="https://github.com/T3-Venture-Labs-Limited/creampi/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/T3-Venture-Labs-Limited/creampi/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Platforms: Linux and macOS" src="https://img.shields.io/badge/platform-linux%20%7C%20macOS-F7A1BE?style=flat-square&labelColor=16161E">
-  <img alt="Needs Pi 1.4 or newer" src="https://img.shields.io/badge/pi-1.4%2B-65C4C8?style=flat-square&labelColor=16161E">
+  <img alt="Comes with Pi 1.10.0" src="https://img.shields.io/badge/pi-1.10.0%20included-65C4C8?style=flat-square&labelColor=16161E">
   <img alt="Go 1.27" src="https://img.shields.io/badge/go-1.27-FFE3C4?style=flat-square&labelColor=16161E">
   <img alt="Version 0.1.0-dev" src="https://img.shields.io/badge/version-0.1.0--dev-FFF5EA?style=flat-square&labelColor=16161E">
   <a href="LICENSE"><img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-65C4C8?style=flat-square&labelColor=16161E"></a>
@@ -27,14 +27,15 @@
 
 ---
 
-creampi is written in Go with [Bubble Tea](https://github.com/charmbracelet/bubbletea). **Pi stays the engine**: the
-agent loop, models, tools, sessions and extensions are all Pi's. creampi runs Pi as a child process in RPC mode
-(`pi --mode rpc`) and owns only what you see and touch: the chat, the prompt, the panels, the dialogs and the mouse.
-Your Pi settings, profiles and sessions are used as they are, and plain `pi` keeps working exactly as before.
+Install creampi and you have a coding agent that is ready to work: it brings [Pi](https://pi.dev), the extensions we
+use every day (subagents, diagnostics, memory, web and file search, tracing) in versions that were tested together, and a
+screen of its own.
 
-Why: Pi draws its own screen with extensions, and under RPC most extension UI disappears. creampi rebuilds the parts
-that matter for a daily workflow as native panels, so they keep working, can be clicked, and never stall behind a slow
-extension.
+**Pi is the engine**: the agent loop, models, tools and sessions are Pi's. creampi runs it as a child process in RPC mode
+(`pi --mode rpc`) and owns what you see and touch: the chat, the prompt, the panels, the dialogs and the mouse. It is
+written in Go with [Bubble Tea](https://github.com/charmbracelet/bubbletea). The window opens at once and you can type while Pi
+starts behind it. If you already use Pi, your sign-ins, sessions, models, MCP servers and skills are shared, and plain
+`pi` keeps working exactly as before.
 
 ## See it in action
 
@@ -45,7 +46,8 @@ place when you use it.</sub>
 ### A chat you can read
 
 Tool calls, thinking and the final answer look different. A finished turn folds its tool rows into one summary line,
-so a long session reads as prompts and answers; click the line to open the turn again.
+so a long session reads as prompts and answers; click the line to open the turn again. The files a turn changed stay in
+sight as diffs with syntax colours, also when a shell command changed them.
 
 <p align="center"><img src="docs/images/turn.gif" alt="A prompt is typed, the model thinks, runs grep through bash and reads two files, streams a Markdown answer with a table and a code block, and the finished turn folds its three tools into one line" width="100%"></p>
 
@@ -73,7 +75,7 @@ can send it a message, interrupt it or stop it.
 
 Settings (`F2`), the commands (`ctrl+p`), the session browser (`ctrl+s`) and the diff viewer (`/diff`) are native
 windows you can click. OpenSpec changes, diagnostics, git worktrees, skills, packages, MCP servers and memory have
-their own too. Settings apply together, to this session, this project or the whole profile.
+their own too. Settings apply together, to this session, this project or everywhere.
 
 <p align="center"><img src="docs/images/panel-settings.png" alt="The Settings window over the chat: appearance options such as tool density, folding finished turns, mouse and mode line glyphs, and the session's model" width="100%"></p>
 
@@ -105,14 +107,14 @@ creampi draws on your terminal's background, so each picture is a terminal set t
   uses your terminal's own selection.
 - **Vim-style keys where you want them.** `INSERT` in the prompt, `NORMAL` in the chat with a cursor, motions, `v`
   selection and `y` to copy.
-- **Several Pi profiles.** Pick any of your Pi profiles from a list, or start one with `--profile`.
+- **No waiting.** The window is there in a tenth of a second; a prompt you type early goes out as soon as Pi is ready.
 - **Safe to try.** A throwaway profile with a scripted fake model lets you look around without touching real sessions
   (see [Try it without risk](#try-it-without-risk)).
 
 ## Install
 
-You need [Pi](https://pi.dev) 1.4 or newer on your `PATH` and a terminal with truecolor (Ghostty, kitty, WezTerm,
-foot and Alacritty are tested). creampi runs on **Linux and macOS**.
+You need a terminal with truecolor (Ghostty, kitty, WezTerm, foot and Alacritty are tested) and **Linux or macOS**. You do
+not need Pi: creampi brings its own.
 
 ```sh
 git clone https://github.com/T3-Venture-Labs-Limited/creampi.git
@@ -121,8 +123,8 @@ cd creampi
 ```
 
 The script builds creampi (it uses [mise](https://mise.jdx.dev) to get the Go version this repository pins, or a Go
-1.27+ you already have), copies the binary to `~/.local/bin/creampi` and its companion extension to
-`~/.local/share/creampi/`, and runs `creampi doctor`. It does not change Pi's settings, profiles or sessions. Make sure
+1.27+ you already have), copies the binary to `~/.local/bin/creampi`, downloads its Pi and extensions (about 100 MB) to
+`~/.local/share/creampi/`, and runs `creampi doctor`. It does not change the settings or sessions of a Pi you have. Make sure
 `~/.local/bin` is on your `PATH`.
 
 <details>
@@ -139,20 +141,20 @@ Until then, or to build by hand:
 
 ```sh
 mise exec -- make build               # builds bin/creampi
-bin/creampi install                   # copies it to ~/.local/bin and the extension to ~/.local/share/creampi
+bin/creampi install                   # copies it to ~/.local/bin and downloads what it runs on
 ```
 
 </details>
 
-**Update:** `git pull && ./scripts/install.sh`, then restart creampi (a running creampi keeps the binary it started
-from). **Remove:** delete `~/.local/bin/creampi`, `~/.local/share/creampi/`, and creampi's config and state folders
+**Update:** `git pull && ./scripts/install.sh`, then restart creampi (a running creampi keeps what it started with). This
+updates Pi and the extensions too. **Remove:** delete `~/.local/bin/creampi`, `~/.local/share/creampi/`, and creampi's config and state folders
 (see [Configuration](docs/configuration.md#files-creampi-writes)).
 
 ## Quick start
 
 ```sh
-creampi doctor        # checks Pi, your profile, the terminal and helper tools; never starts Pi
-creampi               # start (a profile list first, if you have several)
+creampi doctor        # checks your setup, the terminal and helper tools; never starts Pi
+creampi               # start; /login signs in to a model provider
 creampi -c            # continue the most recent session in this folder
 creampi -r            # pick a session to resume
 ```
@@ -168,44 +170,32 @@ creampi -r            # pick a session to resume
 
 The [usage guide](docs/usage.md) has the rest.
 
-## It uses your Pi setup
+## What it comes with
 
-creampi reads Pi's own files and starts Pi with them, so it works with whatever you already have:
-
-- **The default profile** (`~/.pi/agent`, or whatever `PI_CODING_AGENT_DIR` says) is used with no configuration.
-- **More profiles are found for you**: launcher scripts named `pi-*` on your `PATH` that set `PI_CODING_AGENT_DIR`,
-  folders under `~/.pi/profiles/`, and anything you list in creampi's config. `creampi profiles` shows what it found;
-  `creampi --profile NAME` starts one. A setup it cannot find (a shell alias, a script with another name) is added
-  once with `creampi profiles add NAME --agent-dir DIR` or `--launcher PATH`.
-- **Your providers and sign-ins, everywhere.** Session titles and `/btw` side questions are answered by the running Pi,
-  so a provider or sign-in that one of your extensions adds works there too. The model picker lists the providers you
-  signed in to with `/login` first.
-- **Nothing is written to Pi's settings** unless you ask for it in the Settings window or with
-  `creampi extensions install` (below), and both show the change first.
-- **Models, logins and MCP servers are Pi's.** Sign in with `/login` as usual.
-
-## Optional extensions
-
-creampi works with none of them. Each one switches on a feature that would otherwise have nothing to show:
-
-| Extension | Adds | Package |
-|---|---|---|
-| `subagents` | Subagent fleet window, live subagent cards, the agents window | `pi-subagents` |
-| `lens` | The sidebar's Diagnostics section and the lens reports window | `pi-lens` |
-| `memory` | The Memory window (read-only) | `pi-memory` |
-| `sessions` | A warning when plain Pi already has a session open | `@vanillagreen/pi-session-manager` |
-| `langfuse` | Langfuse traces of each turn, to score, comment on and queue from the chat | `@langfuse/pi-observability-plugin` |
-| `openspec` | The OpenSpec window, block and sidebar section | the `openspec` program |
+| Extension | Adds |
+|---|---|
+| `subagents` | Subagent fleet window, live subagent cards, the agents window |
+| `lens` | Diagnostics after every edit, for the agent and in the sidebar |
+| `memory` | Notes the agent keeps between sessions, and the Memory window |
+| `sessions` | A warning when plain Pi already has a session open |
+| `web`, `files` | Web search (needs a Parallel sign-in) and fast file search |
+| `tracing` | Langfuse traces of each turn, once you set Langfuse keys |
+| `claude`, `recall`, `ponytail` | Off until you switch them on |
 
 ```sh
-creampi extensions                                   # what each of your profiles has
-creampi extensions install subagents lens --dry-run  # see exactly what would happen
-creampi extensions install subagents lens --profile work
+creampi extensions                 # the list, and what is on
+creampi extensions on ponytail     # switch one on, or `off`
+creampi extensions add ~/mine.ts   # load one of your own too
 ```
 
-Installing goes through Pi's own `pi install`, into **one profile only**, pinned to the version creampi is known to
-work with. creampi keeps a backup of that profile's `settings.json`, and puts it back if anything other than the
-`packages` list would change. Your other profiles are never touched. See [Optional extensions](docs/extensions.md).
+See [Extensions](docs/extensions.md) for what each one does, where they come from, and how to run creampi on your own Pi
+and its extensions instead.
+
+## If you already use Pi
+
+- **Shared:** sign-ins, sessions, models, MCP servers and skills in `~/.pi/agent` (or wherever `PI_CODING_AGENT_DIR` points).
+- **Not shared:** extensions. The ones you installed in Pi load in plain `pi`; creampi loads its own set.
+- **Nothing is written to Pi's settings** unless you ask for it in the Settings window, which shows the change first.
 
 ## Platforms and terminals
 
@@ -223,15 +213,15 @@ glyphs need a patched "Nerd" font). `creampi doctor` explains each of these for 
 
 Most things are on the Settings screen (`F2`). Everything it can change is also in
 `~/.config/creampi/config.json`: theme, tool density, cursor, model picker order, session titles, worktree branch
-names and extra profiles. See [Configuration](docs/configuration.md).
+names and extensions. See [Configuration](docs/configuration.md).
 
 ## Documentation
 
 | Guide | What it covers |
 |---|---|
-| [Getting started](docs/getting-started.md) | Install, first run, profiles, troubleshooting |
+| [Getting started](docs/getting-started.md) | Install, first run, troubleshooting |
 | [Usage](docs/usage.md) | The screen, keys, mouse, subagents, panels |
-| [Optional extensions](docs/extensions.md) | What each one adds and how to install it safely |
+| [Extensions](docs/extensions.md) | What creampi comes with, and how to change it |
 | [Configuration](docs/configuration.md) | `config.json`, settings, environment variables, files creampi writes |
 | [Architecture](docs/architecture.md) | How creampi and Pi fit together |
 | [Development](docs/development.md) | Build, test, the README's pictures, changelog and release rules |

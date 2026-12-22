@@ -27,8 +27,8 @@ A running creampi keeps the binary it started from. After `make install`, quit a
   OpenAI-compatible model, sets `PI_OFFLINE=1` and cleans up. Use `harness.PiPath(t)`; it skips when `pi` is not on
   `PATH`. The harness passes through only `PATH`, terminal and locale variables and `TZ`; it excludes inherited
   `ORCA_*`, `PI_*`, `CREAMPI_*` and XDG variables. Set `CREAMPI_TEST_TMP` for another scratch root.
-- Some tests drive a real optional package (`pi-subagents`, `pi-lens`, `pi-memory`). They find it with
-  `harness.InstalledPackage` (your default Pi profile, or `CREAMPI_TEST_PKGS`) and skip when it is absent, which is the
+- Some tests drive a real extension package (`pi-subagents`, `pi-lens`, `pi-memory`). They find it with
+  `harness.InstalledPackage` (the packages of your own `~/.pi/agent`, or `CREAMPI_TEST_PKGS`) and skip when it is absent, which is the
   case in CI. Two of them (the background-child tests in `internal/ui/app`) start real pi-subagents children; they pass
   with the Pi from mise, but with an npm-installed Pi 1.3.0 to 1.5.0 the child failed to start on one
   machine (not investigated), so treat a failure of just those two as a local setup question first.
@@ -49,6 +49,9 @@ A running creampi keeps the binary it started from. After `make install`, quit a
   dialog, drive the command asynchronously.
 - A test that depends on timing asserts a generous limit, not a tight one.
 
+- `CREAMPI_TEST_DOWNLOAD=/tmp/set go test ./internal/pack -run RealInstall` downloads the real extension set and Pi, as a new user's
+  first start does. It is skipped otherwise, because it needs the network.
+
 ### A manual check on a throwaway profile
 
 To try creampi as this checkout is, with one command and nothing of yours touched:
@@ -59,9 +62,8 @@ scripts/try.sh --reset      # the same from a fresh profile
 ```
 
 It leaves your Pi profile, sessions and installed creampi alone. (It runs your real `pi` binary, so do not confirm `/update pi`
-in it.) A new build run from `bin/creampi` against your real profile uses the companion extension that `creampi install` put
-in `~/.local/share/creampi/`, not the one built into the new binary: after a change to `extension/creampi-bridge.ts`, run
-`scripts/install.sh` first or the new companion features (the creampi skill, `/context`) will not be there.
+in it.) `bin/creampi` always loads the companion
+extension built into it, so a change to `extension/creampi-bridge.ts` only needs a build.
 
 The pieces `try.sh` uses, one by one:
 
@@ -70,7 +72,7 @@ scripts/live-env.sh run     # throwaway Pi profile + scripted fake model
 scripts/live-env.sh down    # stop the fake model; `reset` also removes the scratch profile
 ```
 
-Fixtures: `LIVE_LANGFUSE=1` (a fake Langfuse server, `scripts/fake_langfuse.py`, for `ga`; its log is `langfuse.log` in the profile's folder), `LIVE_MEMORY=1` (pi-memory), `LIVE_SESSIONS=1` (session manager), `LIVE_SUBAGENTS=1` (pi-subagents) and
+Fixtures: `LIVE_PACK=1` (creampi's own Pi and extensions, as a user has them; without it your `pi` runs with the scratch profile's packages), `LIVE_LANGFUSE=1` (a fake Langfuse server, `scripts/fake_langfuse.py`, for `ga`; its log is `langfuse.log` in the profile's folder), `LIVE_MEMORY=1` (pi-memory), `LIVE_SESSIONS=1` (session manager), `LIVE_SUBAGENTS=1` (pi-subagents) and
 `LIVE_COPY=1` (a sanitized copy of your real settings). `LIVE_COPY`, `LIVE_MEMORY`, `LIVE_SESSIONS` and `LIVE_SUBAGENTS` read
 from your default Pi profile (`~/.pi/agent`), not from another profile. `CREAMPI_TIMING=1` passes through to creampi. In the fake model
 type `MD` for a Markdown reply (add `THINK` for reasoning), `SLOW` for a slow reply, or `CALL tool {json}` for tool
@@ -135,10 +137,10 @@ writes updates the matching guide in the same push:
 
 | If you change… | Update… |
 |---|---|
-| Install steps, flags, profiles, troubleshooting | `docs/getting-started.md` and the README |
+| Install steps, flags, troubleshooting | `docs/getting-started.md` and the README |
 | Keys, mouse, panels, subagent views, commands | `docs/usage.md` |
 | `config.json`, settings, environment variables, files written | `docs/configuration.md` |
-| The list of optional extensions, or how `creampi extensions` installs them | `docs/extensions.md` |
+| The extensions creampi brings, their versions, or `creampi extensions` | `docs/extensions.md` |
 | Packages, control flow, rules about Pi, the bridge or layout | `docs/architecture.md` (and `AGENTS.md` if it is a rule for agents) |
 | Build, test or release steps | this file |
 

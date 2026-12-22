@@ -95,7 +95,7 @@ func (m *Model) openBtw(question string) tea.Cmd {
 	be, gen := m.be, st.gen
 	opt := btw.Options{
 		PiPath: m.piPath, Cwd: m.cwd, Model: m.model,
-		Env: pi.ChildEnv(m.childEnv()), StateDir: filepath.Join(m.stateDirPath(), "btw"),
+		Env: pi.ChildEnv(m.childEnv()), StateDir: filepath.Join(m.stateDirPath(), "btw"), Private: m.stateDirPath(),
 	}
 	return func() tea.Msg {
 		if be != nil {

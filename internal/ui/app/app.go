@@ -32,6 +32,7 @@ import (
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/rpc"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/sessionwatch"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/skills"
+	"github.com/T3-Venture-Labs-Limited/creampi/internal/snapshot"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/subagents"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/ui/chat"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/ui/dialog"
@@ -164,7 +165,6 @@ type Model struct {
 	sidebarShown    bool
 	detailsOpen     bool
 	detailsByFocus  bool                                   // the details panel was opened by moving focus to it, so leaving closes it
-	profiles        []ProfileRef                           // the Pi profiles found when creampi started (never read again)
 	hth             healthState                            // what the profile checks found
 	ol              outlineState                           // the outline's own switch
 	ph              promptHistState                        // the prompt history window
@@ -251,27 +251,24 @@ type Model struct {
 	cwd                          string
 
 	// sidebar / model card
-	modelName   string
-	provider    string
-	thinking    string
-	sessionName string
-	percent     *float64
-	ctxTokens   int
-	hasTokens   bool
-	cost        float64
-	hasCost     bool
-	tps         float64
-	hasTPS      bool
-	tpsLive     bool
-	// the token rate counts only the time the model spends writing a reply, not tool time:
-	// msgStart and msgOut are the reply being written, runOut and runGen the replies done
-	msgStart      time.Time
-	msgOut        int
-	runOut        int
-	runGen        time.Duration
-	statsSeq      int  // the last stats refresh asked for
-	statsDue      bool // an assistant reply just ended: refresh the context use
-	statsShown    int  // the newest stats refresh shown
+	modelName     string
+	provider      string
+	thinking      string
+	sessionName   string
+	percent       *float64
+	ctxTokens     int
+	hasTokens     bool
+	cost          float64
+	hasCost       bool
+	ownExts       []pi.Extension               // creampi's own set of extensions, when Pi runs with it; nil otherwise
+	boot          bootState                    // Pi is still starting (starting.go)
+	snap          *snapshot.Tracker            // what shell commands change; nil: not looked at (tests)
+	shellFiles    map[string][]chat.EditedFile // by call id, so a transcript read again keeps its diffs
+	editPaths     []string                     // files edit and write touched since the last look: their rows show the diff already
+	rate          tokenRateState               // the token rate on the mode line (tokenrate.go)
+	statsSeq      int                          // the last stats refresh asked for
+	statsDue      bool                         // an assistant reply just ended: refresh the context use
+	statsShown    int                          // the newest stats refresh shown
 	branch        string
 	files         []string
 	exts          []pi.Extension
@@ -337,7 +334,6 @@ type Model struct {
 	skillChecked  bool             // the startup check for skills sharing a name has run
 	skillInv      skills.Inventory // the skill folders as that check read them, for the sidebar's Skills totals
 	skillInvOK    bool
-	profile       string      // the Pi profile creampi runs under, "" for the default
 	upd           updateState // which packages have a newer version
 	ag            agentsState // the Agents window
 	themeNote     string
@@ -403,7 +399,10 @@ func New() *Model {
 func (m *Model) SetBackend(b Backend, send func(tea.Msg)) { m.be, m.send = b, send }
 
 // SetCwd sets the working folder shown in the header and sidebar.
-func (m *Model) SetCwd(cwd string) { m.cwd = cwd }
+func (m *Model) SetCwd(cwd string) {
+	m.cwd = cwd
+	m.clock.Cwd, m.clock.Home = cwd, m.homeDir()
+}
 
 // Layout returns the current layout.
 func (m *Model) Layout() layout.Layout {
@@ -434,9 +433,13 @@ func (m *Model) Init() tea.Cmd {
 	if m.be == nil {
 		return tea.Batch(first...)
 	}
-	defer func() {}()
+	return tea.Batch(append(first, m.initPi())...)
+}
+
+// initPi reads the session and everything the screen shows about it, once Pi is there.
+func (m *Model) initPi() tea.Cmd {
 	m.rebuilding = true
-	return tea.Batch(append(first, m.loadHistory(), m.loadFacts(), m.lookupBranch(), m.startWatch(), m.osKick(), m.diffKick(), m.autoUpdateCheck(), m.readHealthFile())...)
+	return tea.Batch(m.loadHistory(), m.loadFacts(), m.lookupBranch(), m.startWatch(), m.osKick(), m.diffKick(), m.autoUpdateCheck(), m.readHealthFile())
 }
 
 func (m *Model) nextID(p string) string { m.seq++; return fmt.Sprintf("%s%d", p, m.seq) }
@@ -586,7 +589,13 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.progArmed = false // the redraw this message causes writes the keep-alive
 		return m, m.armProgress()
 	}
-	_, cmd := m.update(msg)
+	var cmd tea.Cmd
+	if m.boot.on {
+		cmd = m.bootUpdate(msg)
+	} else {
+		_, cmd = m.update(msg)
+		cmd = tea.Batch(cmd, m.bootSubmit(msg))
+	}
 	m.timed(msg, time.Since(t0))
 	later := m.later
 	m.later = nil
@@ -602,7 +611,7 @@ func (m *Model) keySeen(msg tea.KeyPressMsg) {
 }
 
 func (m *Model) armClock() tea.Cmd {
-	if m.clockArmed || (!m.busy() && (m.reduced || !m.list.Animating()) && !m.edgeScrolling() && !m.subAnimating()) {
+	if m.clockArmed || (!m.busy() && !m.boot.on && (m.reduced || !m.list.Animating()) && !m.edgeScrolling() && !m.subAnimating()) {
 		return nil
 	}
 	m.clockArmed = true
@@ -677,7 +686,7 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, m.secretPolled()
 	case PiEvent:
 		msg.Rec.Raw = m.scrubBytes(msg.Rec.Raw) // the streamed partial output of a tool carries the value
-		return m, tea.Batch(m.piEvent(msg.Rec), m.osEvent(msg.Rec), m.diffEvent(msg.Rec.Type, toolNameOf(msg.Rec.Raw)))
+		return m, tea.Batch(m.piEvent(msg.Rec), m.snapEvent(msg.Rec), m.osEvent(msg.Rec), m.diffEvent(msg.Rec.Type, toolNameOf(msg.Rec.Raw)))
 	case authProvsMsg:
 		return m, m.loginProviders(msg)
 	case authStartMsg:
@@ -719,6 +728,8 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, m.osDone(msg)
 	case osGroupsMsg:
 		return m, m.osGroups(msg)
+	case shellChangesMsg:
+		return m, m.shellChanged(msg)
 	case sessHitMsg:
 		return m, m.sessHit(msg)
 	case sessDeletedMsg:
@@ -1102,7 +1113,7 @@ func (m *Model) piEventInner(rec rpc.Record) tea.Cmd {
 		m.working = true
 		m.turnSeen = true // notices from here on are not the start-up ones
 		m.runStart = m.now()
-		m.msgStart, m.msgOut, m.runOut, m.runGen = m.now(), 0, 0, 0
+		m.rate.beginRun(m.now())
 	case "agent_settled":
 		var e struct {
 			Aborted bool `json:"aborted"`
@@ -1110,7 +1121,7 @@ func (m *Model) piEventInner(rec rpc.Record) tea.Cmd {
 		_ = json.Unmarshal(rec.Raw, &e)
 		m.working = false
 		m.settle()
-		m.finishTurn()
+		m.rate.endRun(m.now())
 		m.foldTurns()
 		cmd := tea.Batch(m.loadFacts(), m.movePending(), m.applyWhenIdle(), m.runHealth())
 		category := m.settleModelErr(e.Aborted)
@@ -1751,9 +1762,6 @@ func (m *Model) View() tea.View {
 	v.WindowTitle = m.windowTitle
 	if v.WindowTitle == "" {
 		v.WindowTitle = "creampi"
-		if m.profile != "" {
-			v.WindowTitle += " · " + m.profile
-		}
 		if m.sessionName != "" {
 			v.WindowTitle += " — " + m.sessionName
 		}
@@ -1777,9 +1785,9 @@ func (m *Model) Render() string {
 	if m.working {
 		m.ed.SetPlaceholder("Working… enter steers the turn")
 	} else {
-		m.ed.SetPlaceholder("")
+		m.ed.SetPlaceholder(m.bootPlaceholder())
 	}
-	if m.busy() { // the turn's one animation: the prompt's marker, on screen however the chat is scrolled
+	if m.busy() || m.boot.on { // the turn's one animation: the prompt's marker, on screen however the chat is scrolled
 		m.ed.SetMarker(m.clock.Spinner())
 	} else {
 		m.ed.SetMarker("")
@@ -1851,21 +1859,17 @@ func (m *Model) Render() string {
 	return lipgloss.NewCanvas(m.w, m.h).Compose(lipgloss.NewCompositor(layers...)).Render()
 }
 
-// headerRegion is the one-row header of the compact layout: the Pi profile this creampi runs,
+// headerRegion is the one-row header of the compact layout: creampi's name,
 // then the session's name, and at the right the key for the details panel. The folder, the
 // branch, the diff counts and the context use are on the mode line and are not repeated here.
 func (m *Model) headerRegion(r image.Rectangle) string {
 	st := &m.styles
-	profile := m.profile
-	if profile == "" {
-		profile = "default"
-	}
 	hint := "open"
 	if m.detailsOpen {
 		hint = "close"
 	}
 	right := m.headerRight("ctrl+d " + hint)
-	left := logo.OneRow(m.logoLook()) + " " + st.Primary.Bold(true).Render(ansi.Truncate(profile, max(r.Dx()/3, 6), "…")) + " " + theme.Travel("╱", 4, m.motionPhase(), st.T.Primary, st.T.FgFaint) + " "
+	left := logo.OneRow(m.logoLook()) + " " + st.Primary.Bold(true).Render("creampi") + " " + theme.Travel("╱", 4, m.motionPhase(), st.T.Primary, st.T.FgFaint) + " "
 	title := m.sessionTitle()
 	if title == "" {
 		title = "new session"
