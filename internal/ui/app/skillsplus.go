@@ -17,36 +17,7 @@ import (
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/ui/dialog"
 )
 
-// What the Skills tab does beyond switching one skill in the running profile: show and switch a skill in the user's
-// other Pi profiles, copy it, change a group of them at once, and say where it is updated from.
-
-// ---- the other profiles ----
-
-// profState is another Pi profile as the Skills tab knows it: its settings (nil when they cannot be read) and the
-// skills it would load.
-type profState struct {
-	ref ProfileRef
-	set *settings.Set
-	inv skills.Inventory
-	err string // why the profile's settings cannot be used, or ""
-}
-
-// readProfiles reads the other profiles' user settings and skills. It only reads files: it never runs a launcher.
-func readProfiles(refs []ProfileRef, cwd, home string) []profState {
-	var out []profState
-	for _, ref := range refs {
-		ps := profState{ref: ref}
-		set := settings.Load(ref.AgentDir, cwd)
-		if err := set.ParseError(settings.User); err != nil {
-			ps.err = "unreadable: " + shortErr(err)
-		} else {
-			ps.set = set
-			ps.inv = skills.Discover(skills.Options{Home: home, Cwd: cwd, Set: set})
-		}
-		out = append(out, ps)
-	}
-	return out
-}
+// What the Skills tab does beyond switching one skill: copy it, change a group of them at once, and say where it is updated from.
 
 func shortErr(err error) string {
 	s := strings.Join(strings.Fields(err.Error()), " ")
@@ -54,107 +25,6 @@ func shortErr(err error) string {
 		s = s[:59] + "…"
 	}
 	return s
-}
-
-// skillIn is the skill as the profile finds it, by its file; false when that profile does not find it.
-func (ps profState) skillIn(s skills.Skill) (skills.Skill, bool) {
-	want := canonDir(s.File)
-	for _, o := range ps.inv.Skills {
-		if canonDir(o.File) == want {
-			return o, true
-		}
-	}
-	return skills.Skill{}, false
-}
-
-// state is "on", "off", "not found there" or "unreadable" for the skill in this profile.
-func (ps profState) state(s skills.Skill) string {
-	if ps.err != "" {
-		return "unreadable"
-	}
-	o, ok := ps.skillIn(s)
-	switch {
-	case !ok:
-		return "not found there"
-	case o.Effective():
-		return "on"
-	}
-	return "off"
-}
-
-// profileName is the running profile's name as the tab shows it.
-func (m *Model) profileName() string {
-	if m.profile == "" {
-		return "default"
-	}
-	return m.profile
-}
-
-// profilesLine is the details line that lists the skill in each profile: the running one first.
-func (m *Model) profilesLine(s skills.Skill) string {
-	if len(m.otherProfiles()) == 0 {
-		return ""
-	}
-	here := "off"
-	if s.Effective() {
-		here = "on"
-	}
-	parts := []string{m.profileName() + " " + here}
-	for _, ps := range m.set.profs {
-		parts = append(parts, ps.ref.Name+" "+ps.state(s))
-	}
-	return "profiles: " + strings.Join(parts, " · ")
-}
-
-// skillOtherProfile is P: turn the highlighted skill on or off in another profile.
-func (m *Model) skillOtherProfile(s skills.Skill) tea.Cmd {
-	if len(m.set.profs) == 0 {
-		return m.showToast("there is no other Pi profile to change")
-	}
-	var opts []string
-	byOpt := map[string]profState{}
-	for _, ps := range m.set.profs {
-		o := ps.ref.Name + " · " + ps.state(s)
-		opts = append(opts, o)
-		byOpt[o] = ps
-	}
-	pick := func(choice string) tea.Cmd { return m.skillInProfile(s, byOpt[choice]) }
-	if len(opts) == 1 {
-		return pick(opts[0])
-	}
-	m.chooseEnum("Skill "+s.Name+": which profile?", "", opts, pick)
-	return nil
-}
-
-// skillInProfile turns the skill on or off in that profile's user settings: the same planner and the same safe
-// writer as for the running profile, a prompt that names the file, and no change to any other file.
-func (m *Model) skillInProfile(s skills.Skill, ps profState) tea.Cmd {
-	if ps.err != "" {
-		return m.showToast(ps.ref.Name + ": its settings.json cannot be read, so creampi offers no change there")
-	}
-	o, ok := ps.skillIn(s)
-	if !ok {
-		return m.showToast(s.Name + " is not found in profile " + ps.ref.Name + ": copy it there first (C)")
-	}
-	want := skills.Off
-	if !o.Effective() {
-		want = skills.On
-	}
-	opts := skills.Options{Home: m.homeDir(), Cwd: m.cwd, Set: ps.set}
-	edits, err := skills.Plan(ps.set, opts, o, settings.User, want)
-	if err != nil {
-		return m.showToast("skill: " + err.Error())
-	}
-	if len(edits) == 0 {
-		return m.showToast("nothing to change in profile " + ps.ref.Name)
-	}
-	word := map[skills.Want]string{skills.On: "on", skills.Off: "off"}[want]
-	return m.confirmEdits(saveJob{
-		edits: edits, set: ps.set, how: settings.ApplyNext,
-		label: "skill " + s.Name + " " + word + " in profile " + ps.ref.Name,
-		note:  "This changes the profile " + ps.ref.Name + ", not the one running. A profile running elsewhere uses the change after its next reload.",
-		after: func() tea.Cmd { return m.loadSkills() },
-	})
 }
 
 // ---- copying a skill ----
@@ -168,13 +38,10 @@ type copyTarget struct {
 // copyTargets are where a skill can be copied to, other than where it already is.
 func (m *Model) copyTargets() []copyTarget {
 	var out []copyTarget
-	for _, ps := range m.set.profs {
-		out = append(out, copyTarget{label: "profile " + ps.ref.Name, dir: filepath.Join(ps.ref.AgentDir, "skills")})
-	}
 	if m.cwd != "" {
 		out = append(out, copyTarget{label: "this project", dir: filepath.Join(m.cwd, ".pi", "skills"), repo: true})
 	}
-	out = append(out, copyTarget{label: "the folder all profiles share (~/.agents/skills)", dir: filepath.Join(m.homeDir(), ".agents", "skills")})
+	out = append(out, copyTarget{label: "your own skills (~/.agents/skills)", dir: filepath.Join(m.homeDir(), ".agents", "skills")})
 	return out
 }
 

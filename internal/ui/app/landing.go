@@ -70,7 +70,7 @@ func (m *Model) landingView(r image.Rectangle) string {
 	}
 
 	// the blocks, from the one that goes first when room runs out to the one that never does
-	const tagline = "a terminal front end for Pi"
+	const tagline = "a complete Pi, ready to work"
 	ver := "v" + strings.TrimPrefix(Version, "v")
 	var header []string
 	switch {
@@ -92,9 +92,6 @@ func (m *Model) landingView(r image.Rectangle) string {
 		where += "  ⎇ " + m.branch
 	}
 	place := []string{center(st.Base.Render(ansi.Truncate(where, max(w-4, 10), "…")))}
-	if m.profile != "" {
-		place = append(place, center(st.Muted.Render("profile ")+st.Primary.Render(ansi.Truncate(m.profile, max(w-14, 6), "…"))))
-	}
 	if joined := m.statusJoined(); joined != "" { // there is no sidebar or header on this screen
 		place = append(place, center(ansi.Truncate(joined, max(w-4, 10), "…")))
 	}
@@ -108,7 +105,7 @@ func (m *Model) landingView(r image.Rectangle) string {
 	}
 
 	if m.boot.on {
-		place = append(place, center(m.clock.Spinner()+" "+st.Muted.Render("starting Pi…")))
+		place = append(place, center(m.clock.Spinner()+" "+st.Muted.Render(orDefault(m.boot.text, "starting Pi")+"…")))
 	}
 
 	var exts []string

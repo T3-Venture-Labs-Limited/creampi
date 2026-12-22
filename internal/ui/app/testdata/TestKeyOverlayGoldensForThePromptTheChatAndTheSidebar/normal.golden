@@ -2,8 +2,8 @@
                           ╭──────────────────────────────────────────────────────────────────╮
                           │ NORMAL  esc close                                                │███████
                           │                                                                  │  ██ ▀    creampi
-                          │ tab          focus editor (esc first cancels a selection)        │  ██      default
-                          │ h j k l      move the cursor over the text                       │  ██      vdev
+                          │ tab          focus editor (esc first cancels a selection)        │  ██      vdev
+                          │ h j k l      move the cursor over the text                       │  ██
                           │ w/b          next / previous word                                │  ██
                           │ 0/$          start / end of the line                             │
                           │ gg/G         top / bottom (G follows new output)                 │╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱

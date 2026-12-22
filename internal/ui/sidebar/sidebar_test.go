@@ -40,7 +40,7 @@ func TestSidebarGolden(t *testing.T) {
 
 func TestTheSidebarShowsNothingTheModeLineShows(t *testing.T) {
 	d := sample()
-	d.Version, d.Profile = "0.1.0-dev", "work"
+	d.Version = "0.1.0-dev"
 	d.Lines = []Line{{Text: "⌥ dev-152 · 3 worktrees"}}
 	out := ansi.Strip(Render(d, 32, 40, styles()))
 	for _, not := range []string{"folder", "model", "⎇", "tok/s", "$", "%", "◇"} {
@@ -139,7 +139,7 @@ func TestSidebarShowsTheVersionUnderTheNameAndRulesTheTitles(t *testing.T) {
 	d.Version = "0.1.0-dev"
 	out := strings.Split(ansi.Strip(Render(d, 24, 40, styles())), "\n")
 	if strings.TrimSpace(out[0]) != "creampi" || !strings.HasSuffix(strings.TrimSpace(out[1]), "v0.1.0-dev") {
-		t.Fatalf("a 24-column sidebar is too narrow for the logo: it shows the name, then the profile and version: %q", out[:3])
+		t.Fatalf("a 24-column sidebar is too narrow for the logo: it shows the name, then the version: %q", out[:3])
 	}
 	var rule string
 	for _, ln := range out {
@@ -152,10 +152,9 @@ func TestSidebarShowsTheVersionUnderTheNameAndRulesTheTitles(t *testing.T) {
 	}
 }
 
-func TestNarrowSidebarShowsTheLogoBetweenTwoBandsWithTheNameProfileAndVersion(t *testing.T) {
+func TestNarrowSidebarShowsTheLogoBetweenTwoBandsWithTheNameAndVersion(t *testing.T) {
 	d := sample()
 	d.Version = "0.1.0-dev"
-	d.Profile = "work"
 	d.Look = logo.Look{NoColor: true}
 	out := strings.Split(ansi.Strip(Render(d, 34, 40, styles())), "\n")
 	if !strings.Contains(out[0], "╱╱╱╱") || strings.TrimSpace(out[1]) != "" {
@@ -166,7 +165,7 @@ func TestNarrowSidebarShowsTheLogoBetweenTwoBandsWithTheNameProfileAndVersion(t 
 			t.Errorf("logo row %d: %q, want %q", i, out[i+2], want)
 		}
 	}
-	for row, text := range map[int]string{3: "creampi", 4: "work", 5: "v0.1.0-dev"} {
+	for row, text := range map[int]string{3: "creampi", 4: "v0.1.0-dev"} {
 		if !strings.Contains(out[row], text) {
 			t.Errorf("row %d does not name %q beside the logo: %q", row, text, out[row])
 		}
@@ -177,8 +176,8 @@ func TestNarrowSidebarShowsTheLogoBetweenTwoBandsWithTheNameProfileAndVersion(t 
 	short := d
 	short.Tall = false
 	o := strings.Split(ansi.Strip(Render(short, 34, 20, styles())), "\n")
-	if strings.Contains(o[0], "╱") || !strings.Contains(o[0], "creampi") || !strings.Contains(o[1], "work") || !strings.Contains(o[1], "v0.1.0-dev") {
-		t.Errorf("a short screen keeps the name, then the profile and version: %q %q", o[0], o[1])
+	if strings.Contains(o[0], "╱") || !strings.Contains(o[0], "creampi") || !strings.Contains(o[1], "v0.1.0-dev") {
+		t.Errorf("a short screen keeps the name, then the version: %q %q", o[0], o[1])
 	}
 }
 
@@ -186,7 +185,7 @@ func TestNarrowSidebarShowsTheLogoBetweenTwoBandsWithTheNameProfileAndVersion(t 
 
 func TestTheBannerIsTheSameAtBothWidthsExceptTheBands(t *testing.T) {
 	st := theme.Build(theme.Charm())
-	d := Data{Tall: true, Version: "0.1.0", Profile: "work", Look: logo.Look{NoColor: true}}
+	d := Data{Tall: true, Version: "0.1.0", Look: logo.Look{NoColor: true}}
 	var shapes []string
 	for _, w := range []int{58, 32} {
 		lines, _ := build(d, w, &st)
@@ -207,8 +206,8 @@ func TestTheBannerIsTheSameAtBothWidthsExceptTheBands(t *testing.T) {
 		if strings.Contains(plain, "██████╗") {
 			t.Errorf("%d wide: the block-letter wordmark is still drawn:\n%s", w, plain)
 		}
-		if !strings.Contains(rows[3], "creampi") || !strings.Contains(rows[4], "work") || !strings.Contains(rows[5], "v0.1.0") {
-			t.Errorf("%d wide: the name, profile and version are beside the logo's second to fourth rows:\n%s", w, plain)
+		if !strings.Contains(rows[3], "creampi") || !strings.Contains(rows[4], "v0.1.0") {
+			t.Errorf("%d wide: the name and version are beside the logo:\n%s", w, plain)
 		}
 		shapes = append(shapes, strings.ReplaceAll(strings.Join(rows[1:8], "\n"), "╱", ""))
 		for i, ln := range lines {
@@ -220,7 +219,7 @@ func TestTheBannerIsTheSameAtBothWidthsExceptTheBands(t *testing.T) {
 	if strings.TrimRight(shapes[0], " \n") != strings.TrimRight(shapes[1], " \n") && strings.ReplaceAll(shapes[0], " ", "") != strings.ReplaceAll(shapes[1], " ", "") {
 		t.Errorf("the banner differs between the widths:\n%s\n---\n%s", shapes[0], shapes[1])
 	}
-	short, _ := build(Data{Tall: false, Version: "0.1.0", Profile: "work"}, 32, &st)
+	short, _ := build(Data{Tall: false, Version: "0.1.0"}, 32, &st)
 	if strings.Contains(ansi.Strip(strings.Join(short[:3], "\n")), "╱╱╱╱") {
 		t.Error("a short screen has no room for the bands")
 	}

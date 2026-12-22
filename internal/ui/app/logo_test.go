@@ -32,7 +32,7 @@ func TestTheStartScreenShowsTheLogoWithTheNameVersionAndTaglineBesideIt(t *testi
 	if top < 0 {
 		t.Fatalf("no logo:\n%s", strings.Join(rows, "\n"))
 	}
-	for i, want := range map[int]string{1: "creampi", 2: "v" + Version, 3: "a terminal front end for Pi"} {
+	for i, want := range map[int]string{1: "creampi", 2: "v" + Version, 3: "a complete Pi, ready to work"} {
 		if !strings.Contains(rows[top+i], want) {
 			t.Errorf("row %d of the logo should say %q: %q", i, want, rows[top+i])
 		}
@@ -52,10 +52,10 @@ func TestTheTaglineGoesUnderTheLogoWhenItDoesNotFitBeside(t *testing.T) {
 	if !strings.Contains(rows[top+1], "creampi") || !strings.Contains(rows[top+2], "v"+Version) {
 		t.Errorf("the name and version are beside the logo: %q %q", rows[top+1], rows[top+2])
 	}
-	if strings.Contains(rows[top+3], "terminal front end") {
+	if strings.Contains(rows[top+3], "a complete Pi") {
 		t.Errorf("the tagline is beside the logo at 40 columns: %q", rows[top+3])
 	}
-	if rowWith(rows[top+5:], "a terminal front end for Pi") < 0 {
+	if rowWith(rows[top+5:], "a complete Pi, ready to work") < 0 {
 		t.Errorf("the tagline is not under the logo:\n%s", strings.Join(rows, "\n"))
 	}
 	for i, r := range rows {

@@ -36,7 +36,7 @@ func TestDoctorFindingsKeepTheProfilesProblemsAndLeaveTheMachinesOut(t *testing.
 		t.Errorf("a mismatched companion is fixed by a command that can be copied: %+v", fs[3].Go)
 	}
 	for _, f := range fs {
-		if f.Why == "" || f.Fix == "" || f.Area != "Profile" {
+		if f.Why == "" || f.Fix == "" || f.Area != "Setup" {
 			t.Errorf("every finding says why and how: %+v", f)
 		}
 	}
@@ -175,7 +175,7 @@ func TestUpdatesAreInformationAndNeverFindings(t *testing.T) {
 func TestWorstAndSortPutTheWorstFirst(t *testing.T) {
 	fs := []Finding{
 		{ID: "a", Area: "Tools", State: Attention, Found: "z"},
-		{ID: "b", Area: "Profile", State: Broken, Found: "y"},
+		{ID: "b", Area: "Setup", State: Broken, Found: "y"},
 		{ID: "c", Area: "Skills", State: Attention, Found: "a"},
 		{ID: "d", Area: "Tools", State: Attention, Found: "a"},
 	}
@@ -199,7 +199,7 @@ func TestTracingThatIsInstalledAndReportsItIsOffIsAFinding(t *testing.T) {
 	if len(fs) != 1 || fs[0].ID != "tracing.off" || fs[0].State != Attention || fs[0].Area != "Extensions" {
 		t.Fatalf("%+v", fs)
 	}
-	for _, want := range []string{"switched off", "LANGFUSE_PUBLIC_KEY", "langfuse.json", "/reload"} {
+	for _, want := range []string{"switched off", "LANGFUSE_PUBLIC_KEY", "langfuse.json", "next start"} {
 		if !strings.Contains(fs[0].Found+fs[0].Why+fs[0].Fix, want) {
 			t.Errorf("the finding lacks %q: %+v", want, fs[0])
 		}
@@ -222,7 +222,7 @@ func TestFromPackagesFindsALocalFolderThatIsGone(t *testing.T) {
 		{Source: "git@github.com:o/r", Dir: "/x/git@github.com:o/r"},
 		{Source: "ssh://git@host/o/r", Dir: "/x/git/host/o/r"},
 	})
-	if len(fs) != 1 || fs[0].State != Broken || fs[0].Area != "Profile" || !strings.Contains(fs[0].Found, "../../repos/some-extension") || !strings.Contains(fs[0].Found, "/home/u/repos/some-extension") {
+	if len(fs) != 1 || fs[0].State != Broken || fs[0].Area != "Setup" || !strings.Contains(fs[0].Found, "../../repos/some-extension") || !strings.Contains(fs[0].Found, "/home/u/repos/some-extension") {
 		t.Fatalf("%+v", fs)
 	}
 	if fs[0].Go != (Go{"settings", "packages"}) {

@@ -204,7 +204,8 @@ func (s Store) hasPi() bool         { return exists(filepath.Join(s.Dir, "pi", P
 
 func exists(p string) bool { _, err := os.Stat(p); return err == nil }
 
-func (s Store) root(it Item) string {
+// Root is the folder of an item's package.
+func (s Store) Root(it Item) string {
 	if it.Package == "" {
 		return filepath.Join(s.ExtDir(), it.ID)
 	}

@@ -52,7 +52,6 @@ type setState struct {
 	input       func(string) tea.Cmd // what the generic text dialog does with its text
 	patIndex    int                  // the model pattern being edited, -1 for a new one
 	pick        *setPick             // a row to put the highlight on once its tab has read its rows
-	profs       []profState          // the other Pi profiles' settings and skills, read when the Skills tab loads
 }
 
 // tabBody is what one tab shows.

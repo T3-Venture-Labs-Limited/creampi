@@ -9,14 +9,14 @@ import (
 
 	"github.com/charmbracelet/x/exp/golden"
 
-	"github.com/T3-Venture-Labs-Limited/creampi/internal/addons"
+	"github.com/T3-Venture-Labs-Limited/creampi/internal/pack"
 )
 
 func facts() Facts {
-	return Facts{Version: "0.2.0", Commit: "abc1234", Addons: addons.Catalog()}
+	return Facts{Version: "0.2.0", Commit: "abc1234", Items: pack.Items()}
 }
 
-func TestTheSkillIsWrittenForThisBuildNamingItsVersionTrackerAndEveryOptionalExtension(t *testing.T) {
+func TestTheSkillIsWrittenForThisBuildNamingItsVersionTrackerAndEveryExtension(t *testing.T) {
 	text, err := Skill(facts())
 	if err != nil {
 		t.Fatal(err)
@@ -26,9 +26,9 @@ func TestTheSkillIsWrittenForThisBuildNamingItsVersionTrackerAndEveryOptionalExt
 			t.Errorf("missing %q", want)
 		}
 	}
-	for _, a := range addons.Catalog() {
+	for _, a := range pack.Items() {
 		if !strings.Contains(text, "`"+a.ID+"`") {
-			t.Errorf("the optional extension %s is not in the skill", a.ID)
+			t.Errorf("the extension %s is not in the skill", a.ID)
 		}
 	}
 	if !strings.Contains(strings.ReplaceAll(text, "\n", " "), "name: creampi") {
@@ -65,24 +65,21 @@ func TestTheSkillSaysWhatTheSpecRequires(t *testing.T) {
 	flat := strings.Join(strings.Fields(text), " ")
 	for name, want := range map[string]string{
 		"cannot press keys":           "You cannot press creampi's keys",
-		"updating packages":           "`/update`, then `/reload`",
-		"outside changes need reload": "takes effect only after `/reload` or a restart",
 		"creampi update":              "`git pull && ./scripts/install.sh`",
-		"dry run first":               "show the user the result of `--dry-run` first",
-		"install command":             "creampi extensions install NAME --profile PROFILE",
+		"nothing to install":          "creampi brings its extensions; nothing has to be installed",
+		"switch an extension":         "`creampi extensions on NAME`",
+		"own extension":               "`creampi extensions add PATH`",
+		"pi changes with creampi":     "`pi update` does not change them",
 		"context":                     "`/context`: what fills the model's context",
 		"health":                      "`/health`: what is broken or wasteful",
 		"memory":                      "`/memory`: the memory files",
 		"opening":                     "opens the file or link under the cursor",
 		"jumps":                       "`]` `[` jump between prompts and answers",
 		"outline":                     "`gO` opens an outline",
-		"yes after agreement":         "run it again with `--yes`",
-		"no bare pi update":           "Never run a bare `pi update`",
 		"gh signed in":                "`gh auth status`",
 		"skills places":               "~/.agents/skills/",
 		"switch off":                  "`u` user, `p` project, `o` this session",
 		"settings by hand":            "keep the file valid JSON and keep every key you do not change",
-		"profiles":                    "creampi profiles add NAME",
 		"credential":                  "`request_secret` tool",
 		"never in the chat":           "never ask for one in the chat",
 		"state folder":                "off limits",
@@ -95,7 +92,6 @@ func TestTheSkillSaysWhatTheSpecRequires(t *testing.T) {
 		"the user runs the log":       "ask the user to run `creampi doctor --report --log` themselves",
 		"nothing private":             "No credentials, environment values, session or file contents",
 		"report command":              "what `creampi doctor --report` prints",
-		"profile only if known":       "(with `--profile PROFILE` only if you know it)",
 		"looks for an existing issue": "search `" + DefaultTracker + "`'s issues, open and closed",
 	} {
 		if !strings.Contains(flat, want) {

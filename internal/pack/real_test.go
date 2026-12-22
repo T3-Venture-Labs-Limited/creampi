@@ -23,7 +23,7 @@ func TestRealInstall(t *testing.T) {
 	t.Logf("%s in %v, last said %q", dir, time.Since(began).Round(time.Second), last)
 	for _, it := range Items() {
 		for _, e := range append(append(append([]string{}, it.entries...), it.skills...), it.prompts...) {
-			if p := s.root(it) + "/" + e; !exists(p) {
+			if p := s.Root(it) + "/" + e; !exists(p) {
 				t.Errorf("%s: %s is not there", it.ID, p)
 			}
 		}

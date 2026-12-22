@@ -104,7 +104,7 @@ func TestAnAgentThatHidesAnotherSaysSo(t *testing.T) {
 
 func TestWithoutPiSubagentsTheWindowSaysSo(t *testing.T) {
 	r := agRig(t, "", ``, false)
-	if got := r.rowsText(); !strings.Contains(got, "pi-subagents is not installed") || strings.Contains(got, "Builtin agents") {
+	if got := r.rowsText(); !strings.Contains(got, "subagents are off") || strings.Contains(got, "Builtin agents") {
 		t.Fatalf("%s", got)
 	}
 }

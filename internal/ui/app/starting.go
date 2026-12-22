@@ -4,6 +4,8 @@ import (
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/T3-Venture-Labs-Limited/creampi/internal/pi"
 )
 
 // The window is drawn before Pi is ready, because Pi takes a second or more to load its extensions. Until StartedMsg
@@ -14,6 +16,7 @@ type bootState struct {
 	on       bool
 	resuming bool // a session is being opened, not a new one: the start screen would be wrong
 	waiting  []tea.Msg
+	text     string // what is being done, when it is more than starting Pi
 
 	send           bool // enter was pressed: the prompt goes out when Pi is ready
 	history, facts bool // what sending waits for: the session's messages, and Pi's commands to tell "/name" by
@@ -23,7 +26,13 @@ type bootState struct {
 type StartedMsg struct {
 	Backend Backend
 	Cwd     string
+	PiPath  string
+	// Extensions are creampi's own set as it was loaded; nil when Pi loads the extensions of its own settings.
+	Extensions []pi.Extension
 }
+
+// StartingMsg says what the start is doing (a download, the first time).
+type StartingMsg struct{ Text string }
 
 // StartFailedMsg says Pi could not be started: the window closes and main says why.
 type StartFailedMsg struct{}
@@ -38,6 +47,8 @@ func (m *Model) bootPlaceholder() string {
 	switch {
 	case !m.boot.on:
 		return ""
+	case m.boot.text != "":
+		return m.boot.text + "… you can type already"
 	case m.boot.resuming:
 		return "Opening the session… you can type already"
 	}
@@ -48,6 +59,9 @@ func (m *Model) bootUpdate(msg tea.Msg) tea.Cmd {
 	switch msg := msg.(type) {
 	case StartedMsg:
 		return m.bootDone(msg)
+	case StartingMsg:
+		m.boot.text = msg.Text
+		return nil
 	case StartFailedMsg:
 		m.quitting = true
 		return tea.Quit
@@ -100,6 +114,7 @@ func (m *Model) bootDone(msg StartedMsg) tea.Cmd {
 	waiting := m.boot.waiting
 	m.boot.on, m.boot.waiting = false, nil
 	m.be = msg.Backend
+	m.piPath, m.ownExts = msg.PiPath, msg.Extensions
 	if msg.Cwd != "" {
 		m.SetCwd(msg.Cwd)
 	}

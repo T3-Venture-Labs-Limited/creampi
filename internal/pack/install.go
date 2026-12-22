@@ -18,6 +18,7 @@ import (
 	"path"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -287,6 +288,9 @@ func untar(raw []byte, dir string, strip bool) error {
 		}
 		if h.Typeflag != tar.TypeReg {
 			continue
+		}
+		if slices.Contains(strings.Split(h.Name, "/"), "..") {
+			return fmt.Errorf("the archive names a file outside itself: %q", h.Name)
 		}
 		name := path.Clean(strings.TrimPrefix(h.Name, "./"))
 		if strip {

@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"fmt"
-	"github.com/T3-Venture-Labs-Limited/creampi/internal/pi"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -155,7 +154,7 @@ func (m *Model) applied(msg appliedMsg) tea.Cmd {
 	}
 	m.applying.pending = nil
 	if m.agentDir != "" {
-		m.exts = pi.ListExtensions(m.agentDir) // the sidebar's Extensions list follows the saved filters
+		m.exts = m.listExtensions(m.agentDir) // the sidebar's Extensions list follows the saved filters
 	}
 	m.refreshSettings() // the footer
 	m.refreshReasoning()

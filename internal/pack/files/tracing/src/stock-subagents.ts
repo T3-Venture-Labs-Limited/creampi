@@ -8,6 +8,8 @@ import { contextRegistry, type ParentEnvelope } from './telemetry.ts';
 export async function requireTracingForChildren(agentDir: string, sessionId: string) {
   // Read the package's declared public export (also works in Pi's standalone
   // Bun executable, whose createRequire.resolve differs from Node's).
+  // under creampi the companion extension registers this file and the others creampi gives subagents: a session takes one list
+  if ((globalThis as any)[Symbol.for('creampi.bridge')]) return undefined;
   let api: string | undefined;
   // creampi installs pi-subagents beside this folder; plain Pi has it in the profile.
   const beside = join(dirname(fileURLToPath(import.meta.url)), '../../node_modules/pi-subagents');

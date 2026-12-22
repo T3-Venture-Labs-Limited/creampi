@@ -155,13 +155,9 @@ func (m *Model) panelBody(w, inner int, blocks []panelBlock, sel int) []string {
 		return name
 	}
 	version := "creampi v" + strings.TrimPrefix(Version, "v")
-	profile := m.profile
-	if profile == "" {
-		profile = "default"
-	}
 	verLine := func(room int) string {
-		left := st.Subtle.Render(version) + st.Faint.Render(" · ") + st.Primary.Render(profile)
-		leftW := ansi.StringWidth(version) + 3 + ansi.StringWidth(profile)
+		left := st.Subtle.Render(version)
+		leftW := ansi.StringWidth(version)
 		if leftW > room {
 			return ansi.Truncate(left, max(room, 1), "…")
 		}

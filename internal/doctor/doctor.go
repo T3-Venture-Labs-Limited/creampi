@@ -36,6 +36,8 @@ type Finding struct {
 
 // Env is everything the checks look at, so tests can supply their own.
 type Env struct {
+	// OwnPi is the version of the Pi creampi brings, when that is the one it runs on: the Pi on PATH does not matter then.
+	OwnPi     string
 	Getenv    func(string) string
 	LookPath  func(string) (string, error)
 	ReadFile  func(string) ([]byte, error)
@@ -72,7 +74,9 @@ func Run(e Env) []Finding {
 
 	// Pi
 	piPath, err := e.LookPath("pi")
-	if err != nil {
+	if e.OwnPi != "" {
+		add(OK, "pi", "%s, creampi's own", e.OwnPi)
+	} else if err != nil {
 		add(Fail, "pi", "not found on PATH: creampi needs Pi to run")
 	} else {
 		real := piPath
@@ -94,9 +98,9 @@ func Run(e Env) []Finding {
 
 	// profile
 	if st, err := e.Stat(e.AgentDir); err != nil || !st.IsDir() {
-		add(Warn, "profile", "%s does not exist yet (Pi will create it)", e.AgentDir)
+		add(Warn, "pi folder", "%s does not exist yet (Pi will create it)", e.AgentDir)
 	} else {
-		add(OK, "profile", "%s", e.AgentDir)
+		add(OK, "pi folder", "%s", e.AgentDir)
 		if b, err := e.ReadFile(filepath.Join(e.AgentDir, "settings.json")); err != nil {
 			add(Warn, "settings", "no settings.json")
 		} else if !json.Valid(b) {
@@ -231,6 +235,9 @@ func versionParts(v string) []int {
 // PiVersion is the version of the Pi on PATH, read from its package.json: "" when Pi is not found or says none.
 // No process is started.
 func PiVersion(e Env) string {
+	if e.OwnPi != "" {
+		return e.OwnPi
+	}
 	p, err := e.LookPath("pi")
 	if err != nil {
 		return ""

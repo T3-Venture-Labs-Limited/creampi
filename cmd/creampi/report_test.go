@@ -12,7 +12,7 @@ import (
 )
 
 // reportRig is a home folder with a profile, a secret and a debug log that holds the secret's value and a path under the home.
-func reportRig(t *testing.T) (sys doctor.Env, name string) {
+func reportRig(t *testing.T) (sys doctor.Env) {
 	t.Helper()
 	home := t.TempDir()
 	state := filepath.Join(home, ".local", "state", "creampi")
@@ -24,7 +24,7 @@ func reportRig(t *testing.T) (sys doctor.Env, name string) {
 		t.Fatal(err)
 	}
 	t.Setenv("PI_CODING_AGENT_DIR", agent)
-	v := secrets.NewVault(secretsPath(state, "work", agent, home))
+	v := secrets.NewVault(secretsPath(state, agent, home))
 	if err := os.MkdirAll(filepath.Dir(v.Path), 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -38,7 +38,7 @@ func reportRig(t *testing.T) (sys doctor.Env, name string) {
 	if err := os.WriteFile(filepath.Join(state, "debug.log"), []byte(log), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	return doctor.System(nil, "test"), "work" // reads HOME and PI_CODING_AGENT_DIR set above
+	return doctor.System(nil, "test") // reads HOME and PI_CODING_AGENT_DIR set above
 }
 
 func manyLines(n int) []string {
@@ -50,11 +50,11 @@ func manyLines(n int) []string {
 }
 
 func TestTheReportHidesASecretAndTheHomeFolderInTheLogAndOmitsTheLogUnlessAsked(t *testing.T) {
-	sys, name := reportRig(t)
+	sys := reportRig(t)
 	fs := []doctor.Finding{{Level: doctor.OK, Name: "profile", Text: sys.AgentDir}, {Level: doctor.Warn, Name: "x", Text: "nothing"}}
 	opt := []doctor.Finding{{Level: doctor.OK, Name: "subagents", Text: "found (0.73.1): Subagent fleet"}}
 
-	plain := buildReport(sys, name, append(fs, opt...), opt, false)
+	plain := buildReport(sys, append(fs, opt...), opt, false)
 	if strings.Contains(plain, "debug log") || strings.Contains(plain, "filler") {
 		t.Errorf("no log without --log:\n%s", plain)
 	}
@@ -65,7 +65,7 @@ func TestTheReportHidesASecretAndTheHomeFolderInTheLogAndOmitsTheLogUnlessAsked(
 		t.Errorf("an optional extension is listed once, in its own section:\n%s", plain)
 	}
 
-	full := buildReport(sys, name, append(fs, opt...), opt, true)
+	full := buildReport(sys, append(fs, opt...), opt, true)
 	if strings.Contains(full, "rw-0123456789abcdef") || !strings.Contains(full, "call with ‹RAILWAY_TOKEN› failed") {
 		t.Errorf("the secret's name replaces its value:\n%s", full)
 	}

@@ -87,7 +87,7 @@ func TestEveryFieldOfFileHasAJSONKey(t *testing.T) {
 			t.Error("an empty key")
 		}
 	}
-	if !knownKeys()["open"] || !knownKeys()["theme"] || !knownKeys()["profiles"] {
+	if !knownKeys()["open"] || !knownKeys()["theme"] || !knownKeys()["extensions"] {
 		t.Errorf("known keys: %v", knownKeys())
 	}
 }

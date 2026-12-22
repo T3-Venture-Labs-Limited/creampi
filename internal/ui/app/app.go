@@ -165,7 +165,6 @@ type Model struct {
 	sidebarShown    bool
 	detailsOpen     bool
 	detailsByFocus  bool                                   // the details panel was opened by moving focus to it, so leaving closes it
-	profiles        []ProfileRef                           // the Pi profiles found when creampi started (never read again)
 	hth             healthState                            // what the profile checks found
 	ol              outlineState                           // the outline's own switch
 	ph              promptHistState                        // the prompt history window
@@ -261,6 +260,7 @@ type Model struct {
 	hasTokens     bool
 	cost          float64
 	hasCost       bool
+	ownExts       []pi.Extension               // creampi's own set of extensions, when Pi runs with it; nil otherwise
 	boot          bootState                    // Pi is still starting (starting.go)
 	snap          *snapshot.Tracker            // what shell commands change; nil: not looked at (tests)
 	shellFiles    map[string][]chat.EditedFile // by call id, so a transcript read again keeps its diffs
@@ -334,7 +334,6 @@ type Model struct {
 	skillChecked  bool             // the startup check for skills sharing a name has run
 	skillInv      skills.Inventory // the skill folders as that check read them, for the sidebar's Skills totals
 	skillInvOK    bool
-	profile       string      // the Pi profile creampi runs under, "" for the default
 	upd           updateState // which packages have a newer version
 	ag            agentsState // the Agents window
 	themeNote     string
@@ -1763,9 +1762,6 @@ func (m *Model) View() tea.View {
 	v.WindowTitle = m.windowTitle
 	if v.WindowTitle == "" {
 		v.WindowTitle = "creampi"
-		if m.profile != "" {
-			v.WindowTitle += " · " + m.profile
-		}
 		if m.sessionName != "" {
 			v.WindowTitle += " — " + m.sessionName
 		}
@@ -1863,21 +1859,17 @@ func (m *Model) Render() string {
 	return lipgloss.NewCanvas(m.w, m.h).Compose(lipgloss.NewCompositor(layers...)).Render()
 }
 
-// headerRegion is the one-row header of the compact layout: the Pi profile this creampi runs,
+// headerRegion is the one-row header of the compact layout: creampi's name,
 // then the session's name, and at the right the key for the details panel. The folder, the
 // branch, the diff counts and the context use are on the mode line and are not repeated here.
 func (m *Model) headerRegion(r image.Rectangle) string {
 	st := &m.styles
-	profile := m.profile
-	if profile == "" {
-		profile = "default"
-	}
 	hint := "open"
 	if m.detailsOpen {
 		hint = "close"
 	}
 	right := m.headerRight("ctrl+d " + hint)
-	left := logo.OneRow(m.logoLook()) + " " + st.Primary.Bold(true).Render(ansi.Truncate(profile, max(r.Dx()/3, 6), "…")) + " " + theme.Travel("╱", 4, m.motionPhase(), st.T.Primary, st.T.FgFaint) + " "
+	left := logo.OneRow(m.logoLook()) + " " + st.Primary.Bold(true).Render("creampi") + " " + theme.Travel("╱", 4, m.motionPhase(), st.T.Primary, st.T.FgFaint) + " "
 	title := m.sessionTitle()
 	if title == "" {
 		title = "new session"

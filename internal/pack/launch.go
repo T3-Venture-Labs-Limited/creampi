@@ -50,15 +50,19 @@ func (s Store) Launch(c Choice, tracing bool, agentDir, cwd, home string) Launch
 		}
 	}
 	var child []string
+	theirs, traced := childPolicy(agentDir)
 	for _, it := range Items() {
 		if !c.Active(it, tracing) {
 			continue
 		}
-		root := s.root(it)
+		root := s.Root(it)
 		for _, e := range it.entries {
 			p := filepath.Join(root, filepath.FromSlash(e))
 			add("-e", p)
-			if it.child {
+			switch {
+			case it.ID == "tracing" && !traced: // a subagent's turns belong in the trace of the turn that started it
+				child = append(child, "pi-langfuse="+p)
+			case it.child && !theirs:
 				child = append(child, it.ID+"="+p)
 			}
 		}
@@ -81,10 +85,10 @@ func (s Store) Launch(c Choice, tracing bool, agentDir, cwd, home string) Launch
 	}
 	// Subagents load the extensions of Pi's settings. For someone whose settings name none, they would have no web or file
 	// search: the companion registers these with pi-subagents. A policy of the user's own is left alone.
-	if len(child) > 0 && c.Active(mustFind("subagents"), tracing) && !childPolicy(agentDir) {
+	if len(child) > 0 && c.Active(mustFind("subagents"), tracing) {
 		b, _ := json.Marshal(child)
 		l.Env = append(l.Env, "CREAMPI_CHILD_EXTENSIONS="+string(b),
-			"CREAMPI_SUBAGENTS_DIR="+s.root(mustFind("subagents")))
+			"CREAMPI_SUBAGENTS_DIR="+s.Root(mustFind("subagents")))
 	}
 	l.Env = append(l.Env, "PILENS_DATA_DIR="+s.lensData(cwd))
 	return l
@@ -138,9 +142,16 @@ func offBuiltins(agentDir string) map[string]bool {
 	return out
 }
 
-// childPolicy says whether Pi's settings give subagents extensions already: a list for them, or packages they would load.
-// Adding ours to those could load one extension twice, which fails the subagent.
-func childPolicy(agentDir string) bool {
+// childPolicy says whether Pi's settings give subagents extensions already (a list for them, or packages they would load),
+// and whether those include a tracing plugin. Adding ours to them could load one extension twice, which fails the subagent.
+func childPolicy(agentDir string) (theirs, traced bool) {
 	s := readSettings(agentDir)
-	return len(s.Subagents.Default) > 0 || len(s.Subagents.DefaultOnly) > 0 || len(s.Packages) > 0
+	list := append(append([]byte{}, s.Subagents.Default...), s.Subagents.DefaultOnly...)
+	theirs = len(list) > 0 || len(s.Packages) > 0
+	if len(s.Subagents.Default) == 0 { // without a list a subagent loads the packages
+		for _, p := range s.Packages {
+			list = append(list, p...)
+		}
+	}
+	return theirs, strings.Contains(string(list), "observability")
 }

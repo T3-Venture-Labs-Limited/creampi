@@ -80,6 +80,14 @@ func (m *Model) packagesBody() tabBody {
 		m.pkg.open = ""
 	}
 	var items []dialog.Item
+	if m.ownExts != nil {
+		var names []string
+		for _, e := range m.ownExts {
+			names = append(names, shortExt(e.Name))
+		}
+		items = append(items, dialog.Item{Label: "creampi's own: " + strings.Join(names, ", "), Header: true},
+			dialog.Item{Label: "`creampi extensions` switches them · the packages below are plain pi's: here only their skills load", Header: true})
+	}
 	group, first := "", true
 	for i, p := range m.pkg.list {
 		g := "User packages"
@@ -120,10 +128,18 @@ func (m *Model) packagesBody() tabBody {
 		m.pkg.rows = append(m.pkg.rows, pkgRow{kind: "pkg", pkg: i})
 		m.set.rows = append(m.set.rows, setRow{kind: "pkg"})
 	}
-	if len(items) == 0 {
+	if len(m.pkg.rows) == 0 && m.ownExts == nil {
 		items = []dialog.Item{{Label: "no packages — press i to install one", Header: true}}
 	}
 	return tabBody{Items: items, Preview: m.packagePreview(), Help: "enter open · i install · u update · U update all · R check updates · x remove"}
+}
+
+// shortExt is an extension's name without its scope and the "pi-" most of them start with.
+func shortExt(name string) string {
+	if i := strings.LastIndex(name, "/"); i >= 0 {
+		name = name[i+1:]
+	}
+	return strings.TrimPrefix(name, "pi-")
 }
 
 func (m *Model) currentPkgRow() (pkgRow, bool) {

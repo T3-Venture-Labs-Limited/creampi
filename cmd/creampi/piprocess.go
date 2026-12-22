@@ -16,11 +16,16 @@ type piProcess struct {
 	done   chan struct{} // closed when the start has succeeded or failed; nil before start
 }
 
-// start runs Pi for spec. ready is told how it went, off the UI goroutine.
-func (p *piProcess) start(ctx context.Context, spec proc.Spec, ready func(*proc.Runner, error)) {
+// start runs the Pi that plan describes (plan may take long: the first start downloads it). ready is told how it went, off
+// the UI goroutine.
+func (p *piProcess) start(ctx context.Context, plan func(context.Context) (proc.Spec, error), ready func(*proc.Runner, error)) {
 	p.done = make(chan struct{})
 	go func() {
-		r, err := proc.Start(ctx, spec)
+		var r *proc.Runner
+		spec, err := plan(ctx)
+		if err == nil {
+			r, err = proc.Start(ctx, spec)
+		}
 		p.mu.Lock()
 		p.runner, p.err = r, err
 		p.mu.Unlock()

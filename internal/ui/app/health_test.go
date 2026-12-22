@@ -260,7 +260,7 @@ func glanceModel(t *testing.T, w, h int, findings ...health.Finding) *Model {
 
 var (
 	oneAttention = health.Finding{ID: "a", Area: "Skills", State: health.Attention, Found: "a skill has no description"}
-	oneBroken    = health.Finding{ID: "b", Area: "Profile", State: health.Broken, Found: "settings.json is not valid JSON"}
+	oneBroken    = health.Finding{ID: "b", Area: "Setup", State: health.Broken, Found: "settings.json is not valid JSON"}
 )
 
 func TestTheSidebarsHealthLineIsQuietWithNothingAndShowsTheMarkAndCountOtherwise(t *testing.T) {
@@ -270,7 +270,7 @@ func TestTheSidebarsHealthLineIsQuietWithNothingAndShowsTheMarkAndCountOtherwise
 		out := sideText(m)
 		switch name {
 		case "none":
-			if !strings.Contains(out, "✓ profile healthy") {
+			if !strings.Contains(out, "✓ setup healthy") {
 				t.Errorf("%s: a quiet line:\n%s", name, out)
 			}
 		case "one attention":
