@@ -80,9 +80,6 @@ func FromColors(c map[string]string) (Theme, error) {
 	set(&t.Secondary, "bright_magenta", "magenta")
 	set(&t.Accent, "bright_cyan", "cyan")
 	set(&t.Fg, "bright_foreground", "foreground")
-	set(&t.FgSubtle, "foreground")
-	set(&t.FgMuted, "dark_foreground", "muted")
-	set(&t.FgFaint, "muted", "dark_foreground")
 	set(&t.Bg, "background")
 	set(&t.BgRaised, "lighter_background")
 	set(&t.BgOverlay, "dark_background")
@@ -98,7 +95,30 @@ func FromColors(c map[string]string) (Theme, error) {
 	if found == 0 {
 		return Charm(), errors.New("no usable colours in the Omarchy theme file")
 	}
+	textLevels(&t, c)
 	return t, nil
+}
+
+// textLevels fills the three levels of text under the main one. Omarchy's greys cannot be taken as they are: in most of
+// its themes "foreground" and "bright_foreground" are one colour, "light_foreground" is dimmer than the text in some
+// themes and brighter in others, and "dark_foreground" and "muted" are often close to invisible on the background. So a
+// grey of the theme is used only when it is dimmer than the level above it, and every level is then lifted until it can
+// be read.
+func textLevels(t *Theme, c map[string]string) {
+	pick := func(below color.Color, keys ...string) color.Color {
+		for _, k := range keys {
+			if v, ok := c[k]; ok && validHex(v) {
+				col := lipgloss.Color(strings.ToLower(v))
+				if Contrast(col, t.Bg) < Contrast(below, t.Bg)*0.9 {
+					return col
+				}
+			}
+		}
+		return blend(below, t.Bg, 0.28)
+	}
+	t.FgSubtle = readable(pick(t.Fg, "light_foreground", "foreground"), t.Fg, t.Bg, minSubtle)
+	t.FgMuted = readable(pick(t.FgSubtle, "dark_foreground", "muted"), t.FgSubtle, t.Bg, minMuted)
+	t.FgFaint = readable(pick(t.FgMuted, "muted", "dark_foreground"), t.FgMuted, t.Bg, minFaint)
 }
 
 // LoadOmarchy reads and maps the file at path.

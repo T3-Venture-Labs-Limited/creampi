@@ -194,7 +194,7 @@ func (t *ToolRow) Render(width int, st *theme.Styles, expanded bool) []string {
 	if i := strings.IndexByte(main, '\n'); i >= 0 {
 		main = main[:i] + "…"
 	}
-	name := st.ToolName.Bold(true).Render(t.Name)
+	name := toolStyle(t.Name, st).Bold(true).Render(t.Name)
 	live := t.Status == ToolPending || t.Status == ToolRunning
 	if live {
 		name = t.clock.Shimmer(t.Name)
@@ -212,7 +212,7 @@ func (t *ToolRow) Render(width int, st *theme.Styles, expanded bool) []string {
 			if bad {
 				summary = " " + st.Err.Render(sm)
 			} else {
-				summary = " " + st.ToolMeta.Render(sm)
+				summary = " " + countsColoured(sm, r.kind, st)
 			}
 		}
 	}
@@ -247,6 +247,8 @@ func (t *ToolRow) Render(width int, st *theme.Styles, expanded bool) []string {
 	if main != "" {
 		if live && r.bare { // bash has no name to shimmer: its command does
 			head += " " + t.clock.Shimmer(main)
+		} else if r.bare && t.hl != nil {
+			head += " " + shellColoured(main, t.hl, st)
 		} else {
 			head += " " + st.Base.Render(main)
 		}

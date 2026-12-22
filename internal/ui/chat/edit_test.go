@@ -3,11 +3,14 @@ package chat
 import (
 	"encoding/json"
 	"fmt"
+	"image/color"
 	"strings"
 	"testing"
 
 	"github.com/charmbracelet/x/ansi"
 	"github.com/charmbracelet/x/exp/golden"
+
+	"github.com/T3-Venture-Labs-Limited/creampi/internal/ui/diffview"
 )
 
 const threeForFive = `{"diff":"  1 package x\n  2 \n  3 func f() int {\n- 4 \ta := 1\n- 5 \tb := 2\n- 6 \tc := 3\n+ 4 \ta := 10\n+ 5 \tb := 20\n+ 6 \tc := 30\n+ 7 \td := 40\n+ 8 \te := 50\n  9 \treturn a\n 10 }"}`
@@ -164,7 +167,12 @@ func TestEditRowHighlightsTheChangedWordsOnly(t *testing.T) {
 	det := `{"diff":" 1 cfg := Config{\n- 2     timeout: 30\n+ 2     timeout: 60\n 3 }","firstChangedLine":2}`
 	r.End("ok", false, 2, json.RawMessage(det))
 	rows := r.Render(80, &e.st, true)
-	painted := func(row string) string { // the text that sits on a background
+	bg := func(c color.Color) string {
+		r, g, b, _ := diffview.Mix(c, e.st.T.Bg, 0.6).RGBA()
+		return fmt.Sprintf("48;2;%d;%d;%d", r>>8, g>>8, b>>8)
+	}
+	wordAdd, wordDel := bg(e.st.T.DiffAdd), bg(e.st.T.DiffDel)
+	painted := func(row string) string { // the text that sits on a changed word's background
 		var out strings.Builder
 		on := false
 		rs := []rune(row)
@@ -176,8 +184,10 @@ func TestEditRowHighlightsTheChangedWordsOnly(t *testing.T) {
 				}
 				code := string(rs[i+2 : j])
 				switch {
-				case strings.HasPrefix(code, "48;2;"):
+				case code == wordAdd || code == wordDel:
 					on = true
+				case strings.HasPrefix(code, "48;2;"): // the tint behind the whole line
+					on = false
 				case code == "49" || code == "" || code == "0":
 					on = false
 				}

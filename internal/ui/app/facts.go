@@ -200,63 +200,6 @@ func (m *Model) lookupBranch() tea.Cmd {
 	}
 }
 
-// noteUsage records streamed token usage so the mode line can show a live rate: the reply's
-// tokens over the time since the reply began.
-func (m *Model) noteUsage(raw json.RawMessage) {
-	var u struct {
-		Usage struct {
-			Output int `json:"output"`
-		} `json:"usage"`
-	}
-	if json.Unmarshal(raw, &u) != nil || u.Usage.Output <= 0 {
-		return
-	}
-	m.msgOut = u.Usage.Output
-	if m.msgStart.IsZero() {
-		m.msgStart = m.now()
-	}
-	if el := m.now().Sub(m.msgStart); el >= 200*time.Millisecond {
-		m.tps = float64(u.Usage.Output) / el.Seconds()
-		m.hasTPS, m.tpsLive = true, true
-	}
-}
-
-// endReplyRate adds a finished reply to the run's totals. The final message's usage is the
-// authority: a provider may report nothing while streaming.
-func (m *Model) endReplyRate(raw json.RawMessage) {
-	var e struct {
-		Message struct {
-			Usage struct {
-				Output int `json:"output"`
-			} `json:"usage"`
-		} `json:"message"`
-	}
-	if json.Unmarshal(raw, &e) == nil && e.Message.Usage.Output > m.msgOut {
-		m.msgOut = e.Message.Usage.Output
-	}
-	if m.msgOut > 0 && !m.msgStart.IsZero() {
-		m.runOut += m.msgOut
-		m.runGen += m.now().Sub(m.msgStart)
-	}
-	m.msgStart, m.msgOut = time.Time{}, 0
-}
-
-// finishTurn replaces the live rate with the run's average over the time spent writing
-// replies; the time tools ran is not in it.
-func (m *Model) finishTurn() {
-	out, gen := m.runOut, m.runGen
-	if m.msgOut > 0 && !m.msgStart.IsZero() { // a reply that never got its message_end
-		out += m.msgOut
-		gen += m.now().Sub(m.msgStart)
-	}
-	if out > 0 && gen > 0 {
-		m.tps = float64(out) / gen.Seconds()
-		m.hasTPS = true
-	}
-	m.tpsLive = false
-	m.msgStart, m.msgOut, m.runOut, m.runGen = time.Time{}, 0, 0, 0
-}
-
 // filesFrom lists edit and write paths on the active branch, once each.
 func filesFrom(raw []json.RawMessage) []string {
 	var out []string

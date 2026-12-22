@@ -251,27 +251,19 @@ type Model struct {
 	cwd                          string
 
 	// sidebar / model card
-	modelName   string
-	provider    string
-	thinking    string
-	sessionName string
-	percent     *float64
-	ctxTokens   int
-	hasTokens   bool
-	cost        float64
-	hasCost     bool
-	tps         float64
-	hasTPS      bool
-	tpsLive     bool
-	// the token rate counts only the time the model spends writing a reply, not tool time:
-	// msgStart and msgOut are the reply being written, runOut and runGen the replies done
-	msgStart      time.Time
-	msgOut        int
-	runOut        int
-	runGen        time.Duration
-	statsSeq      int  // the last stats refresh asked for
-	statsDue      bool // an assistant reply just ended: refresh the context use
-	statsShown    int  // the newest stats refresh shown
+	modelName     string
+	provider      string
+	thinking      string
+	sessionName   string
+	percent       *float64
+	ctxTokens     int
+	hasTokens     bool
+	cost          float64
+	hasCost       bool
+	rate          tokenRateState // the token rate on the mode line (tokenrate.go)
+	statsSeq      int            // the last stats refresh asked for
+	statsDue      bool           // an assistant reply just ended: refresh the context use
+	statsShown    int            // the newest stats refresh shown
 	branch        string
 	files         []string
 	exts          []pi.Extension
@@ -1102,7 +1094,7 @@ func (m *Model) piEventInner(rec rpc.Record) tea.Cmd {
 		m.working = true
 		m.turnSeen = true // notices from here on are not the start-up ones
 		m.runStart = m.now()
-		m.msgStart, m.msgOut, m.runOut, m.runGen = m.now(), 0, 0, 0
+		m.rate.beginRun(m.now())
 	case "agent_settled":
 		var e struct {
 			Aborted bool `json:"aborted"`
@@ -1110,7 +1102,7 @@ func (m *Model) piEventInner(rec rpc.Record) tea.Cmd {
 		_ = json.Unmarshal(rec.Raw, &e)
 		m.working = false
 		m.settle()
-		m.finishTurn()
+		m.rate.endRun(m.now())
 		m.foldTurns()
 		cmd := tea.Batch(m.loadFacts(), m.movePending(), m.applyWhenIdle(), m.runHealth())
 		category := m.settleModelErr(e.Aborted)

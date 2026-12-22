@@ -78,7 +78,7 @@ func smallStates(t *testing.T) map[string]func(w, h int) *Model {
 		m.ds.cwd, m.ds.stat, m.ds.known = dir, gitdiff.Stat{Added: 20900, Removed: 518}, true
 		p := 83.0
 		m.percent = &p
-		m.hasTPS, m.tps, m.compactions = true, 48.7, 2
+		m.rate.has, m.rate.tps, m.compactions = true, 48.7, 2
 		return m
 	}
 	return map[string]func(w, h int) *Model{

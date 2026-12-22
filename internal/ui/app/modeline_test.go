@@ -93,11 +93,11 @@ func TestTheTokenRateShowsOnTheModeLine(t *testing.T) {
 	m := newModel(&fakeBackend{})
 	m.list.Append(chat.NewUser("u", "hi"))
 	m.Resize(160, 30)
-	m.hasTPS, m.tps = true, 48.7
+	m.rate.has, m.rate.tps = true, 48.7
 	if line := modeLineOf(m); !strings.Contains(line, "49 tok/s") {
 		t.Fatalf("%q", line)
 	}
-	m.tps = 7.25
+	m.rate.tps = 7.25
 	if line := modeLineOf(m); !strings.Contains(line, "7.2 tok/s") && !strings.Contains(line, "7.3 tok/s") {
 		t.Fatalf("%q", line)
 	}

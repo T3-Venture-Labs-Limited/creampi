@@ -81,8 +81,14 @@ var schema = []KeySpec{
 	// Reasoning and notices
 	{Key: "hideThinkingBlock", Type: "bool", Default: false, Apply: ApplyNext, Label: "Hide reasoning", Section: SecReasoning,
 		Help: "Show only a label where the model reasons, not the text."},
-	{Key: "showCacheMissNotices", Type: "bool", Default: false, Apply: ApplyRestart, Label: "Cache notices", Section: SecReasoning,
-		Help: "Say in the chat when the prompt cache is missed or warmed, and when compaction runs."},
+	{Key: "notices.cacheMisses", Type: "bool", Default: false, Apply: ApplyRestart, Label: "Notice: cache misses", Section: SecReasoning,
+		Help: "Say in the chat when a reply pays again for a large part of the prompt cache."},
+	{Key: "notices.cacheWarming", Type: "bool", Default: false, Apply: ApplyRestart, Label: "Notice: cache warming", Section: SecReasoning,
+		Help: "Say in the chat what keeping the prompt cache warm costs."},
+	{Key: "notices.compactionCosts", Type: "bool", Default: false, Apply: ApplyRestart, Label: "Notice: compaction cost", Section: SecReasoning,
+		Help: "Say in the chat what a compaction or a branch summary costs."},
+	{Key: "notices.reasoningDrops", Type: "bool", Default: false, Apply: ApplyRestart, Label: "Notice: dropped reasoning", Section: SecReasoning,
+		Help: "Say in the chat when a provider leaves earlier reasoning out of a request."},
 	{Key: "cacheWarming", Type: "enum", Enum: []string{"off", "streaming", "idle"}, GlobalOnly: true, Default: "streaming", Apply: ApplyRestart, Label: "Cache warming", Section: SecReasoning,
 		Help: "Keep the provider's prompt cache warm during a run, or also between runs."},
 
@@ -215,8 +221,6 @@ var schema = []KeySpec{
 	// Updates and privacy
 	{Key: "collapseChangelog", Type: "bool", Default: false, Apply: ApplyNext, TUIOnly: true, Label: "Short changelog", Section: SecPlain,
 		Help: "Plain pi shows a condensed changelog after an update."},
-	{Key: "enableInstallTelemetry", Type: "bool", Default: true, Apply: ApplyNext, Label: "Install reports", Section: SecUpdates,
-		Help: "Anonymous reports of installs and updates, and some provider headers. Update checks are not affected."},
 	{Key: "warnings.anthropicExtraUsage", Type: "bool", Default: true, Apply: ApplyNext, Label: "Warn about extra usage", Section: SecUpdates,
 		Help: "Warn when Anthropic subscription sign-in may use paid extra usage."},
 }

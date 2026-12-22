@@ -136,13 +136,13 @@ func TestLiveRateThenFinalAverage(t *testing.T) {
 	m.Update(ev("agent_start", `{}`))
 	now = start.Add(2 * time.Second)
 	m.Update(ev("message_update", `{"usage":{"output":100},"assistantMessageEvent":{"type":"text_delta","contentIndex":0,"delta":"x"}}`))
-	if !m.tpsLive || !strings.Contains(screen(m), "50 tok/s") {
-		t.Fatalf("live rate: live=%v tps=%v\n%s", m.tpsLive, m.tps, screen(m))
+	if !m.rate.live || !strings.Contains(screen(m), "50 tok/s") {
+		t.Fatalf("live rate: live=%v tps=%v\n%s", m.rate.live, m.rate.tps, screen(m))
 	}
 	now = start.Add(4 * time.Second)
 	m.Update(ev("agent_settled", `{"aborted":false}`))
-	if m.tpsLive || !strings.Contains(screen(m), "25 tok/s") {
-		t.Fatalf("final average: live=%v tps=%v\n%s", m.tpsLive, m.tps, screen(m))
+	if m.rate.live || !strings.Contains(screen(m), "25 tok/s") {
+		t.Fatalf("final average: live=%v tps=%v\n%s", m.rate.live, m.rate.tps, screen(m))
 	}
 }
 
@@ -159,8 +159,8 @@ func TestRateCountsOnlyTheTimeRepliesAreWritten(t *testing.T) {
 		m.Update(ev("message_start", `{"message":{"role":"assistant","content":[]}}`))
 		now = start.Add(at + took)
 		m.Update(ev("message_update", fmt.Sprintf(`{"usage":{"output":%d},"assistantMessageEvent":{"type":"text_delta","contentIndex":0,"delta":"x"}}`, out)))
-		if !m.tpsLive || m.tps != float64(out)/took.Seconds() {
-			t.Fatalf("live rate at %v: live=%v tps=%v", at, m.tpsLive, m.tps)
+		if !m.rate.live || m.rate.tps != float64(out)/took.Seconds() {
+			t.Fatalf("live rate at %v: live=%v tps=%v", at, m.rate.live, m.rate.tps)
 		}
 		m.Update(ev("message_end", fmt.Sprintf(`{"message":{"role":"assistant","content":[],"usage":{"output":%d}}}`, out)))
 	}
@@ -168,8 +168,8 @@ func TestRateCountsOnlyTheTimeRepliesAreWritten(t *testing.T) {
 	reply(5*time.Minute, 300, 4*time.Second) // five minutes of tools before it: not a slow model
 	now = start.Add(6 * time.Minute)
 	m.Update(ev("agent_settled", `{"aborted":false}`))
-	if m.tpsLive || m.tps != 400.0/6 {
-		t.Fatalf("final average: live=%v tps=%v", m.tpsLive, m.tps)
+	if m.rate.live || m.rate.tps != 400.0/6 {
+		t.Fatalf("final average: live=%v tps=%v", m.rate.live, m.rate.tps)
 	}
 }
 

@@ -121,7 +121,7 @@ func TestTheDetailsPanelTakesTheHeadersPlaceAndTheHeaderComesBack(t *testing.T) 
 func TestTheDetailsPanelRepeatsNothingTheModeLineShows(t *testing.T) {
 	m := panelModel(100, 30, 3)
 	m.branch = "feature/x"
-	m.cost, m.hasCost, m.hasTPS, m.tps = 4.12, true, true, 48
+	m.cost, m.hasCost, m.rate.has, m.rate.tps = 4.12, true, true, 48
 	panel := strings.Join(panelRows(m, layout.DetailsRows), "\n")
 	for _, not := range []string{"/home/u/creampi", "feature/x", "Fake One", "$4.12", "48 tok/s", "high", "%"} {
 		if strings.Contains(panel, not) {

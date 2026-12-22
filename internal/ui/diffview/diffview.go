@@ -57,6 +57,8 @@ type Palette struct {
 	// WordAdd and WordDel are the backgrounds behind the changed words of an added and of a removed
 	// line, and Match the one behind a search match. nil draws none.
 	WordAdd, WordDel, Match color.Color
+	// LineAdd and LineDel are the backgrounds of whole added and removed lines. nil draws none.
+	LineAdd, LineDel color.Color
 	// Hl colours the text of a line by file type. When it is nil text keeps one colour per
 	// kind of line, as in a tool row.
 	Hl func(text string) string
