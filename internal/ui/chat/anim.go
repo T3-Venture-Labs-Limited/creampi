@@ -3,6 +3,7 @@ package chat
 import (
 	"charm.land/lipgloss/v2"
 	"fmt"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -31,7 +32,9 @@ type Clock struct {
 	// ShowReasoning is Pi's hideThinkingBlock turned round: reasoning text is shown
 	// as it is written, unless the row's own toggle opens or closes it.
 	ShowReasoning bool
-	st            *theme.Styles
+	// Cwd and Home are the folders paths are shown against: a file under the working folder by its path in it.
+	Cwd, Home string
+	st        *theme.Styles
 }
 
 var spinnerRunes = []string{"⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"}
@@ -166,4 +169,34 @@ func Live(d time.Duration) string {
 		return fmt.Sprintf("%ds", int(d.Seconds()))
 	}
 	return Elapsed(d)
+}
+
+// abs is a tool's path as an absolute one, when the working folder is known.
+func (c *Clock) abs(p string) string {
+	switch {
+	case c == nil:
+	case c.Home != "" && strings.HasPrefix(p, "~/"):
+		return filepath.Join(c.Home, p[2:])
+	case !filepath.IsAbs(p) && c.Cwd != "":
+		return filepath.Join(c.Cwd, p)
+	}
+	return filepath.Clean(p)
+}
+
+// shortPath is a path as the user would name it: by its place in the working folder, else under ~, else whole.
+func (c *Clock) shortPath(p string) string {
+	if c == nil || !filepath.IsAbs(p) {
+		return p
+	}
+	if c.Cwd != "" && c.Cwd != c.Home {
+		if r, err := filepath.Rel(c.Cwd, p); err == nil && r != ".." && !strings.HasPrefix(r, "../") {
+			return r
+		}
+	}
+	if c.Home != "" {
+		if r, ok := strings.CutPrefix(p, c.Home+"/"); ok {
+			return "~/" + r
+		}
+	}
+	return p
 }

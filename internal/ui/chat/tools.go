@@ -48,6 +48,9 @@ type ToolRow struct {
 		text           string
 	}
 
+	// changes are the files the call was seen to change, for a tool that does not say so itself.
+	changes []EditedFile
+
 	clock   *Clock
 	hl      *render.Highlighter
 	version int
@@ -216,6 +219,9 @@ func (t *ToolRow) Render(width int, st *theme.Styles, expanded bool) []string {
 			}
 		}
 	}
+	if sm := changesSummary(t.changes); sm != "" {
+		summary += " " + countsColoured(sm, kindBash, st)
+	}
 	extras := ""
 	if ex := t.extras(r.skip); ex != "" {
 		extras = " " + st.Muted.Render(ex)
@@ -272,8 +278,9 @@ func (t *ToolRow) Render(width int, st *theme.Styles, expanded bool) []string {
 		want, hide = 0, false
 	}
 	if !hide {
-		body := r.body(t, bodyCtx{width: max(w-2, 1), full: width, st: st, hl: t.hl, want: want, density: t.clock.Density,
-			add: lipgloss.NewStyle().Foreground(st.T.DiffAdd), del: lipgloss.NewStyle().Foreground(st.T.DiffDel)})
+		bc := t.bodyCtx(st, max(w-2, 1), width)
+		bc.want = want
+		body := r.body(t, bc)
 		hint := ""
 		if rest := body.total - len(body.lines); rest > 0 {
 			hint = "  " + st.Muted.Render(fmt.Sprintf("… %d more lines · space or click to expand", rest))
@@ -288,10 +295,25 @@ func (t *ToolRow) Render(width int, st *theme.Styles, expanded bool) []string {
 			out = append(out, hint)
 		}
 	}
+	if len(t.changes) > 0 { // shown whatever the density: a change nobody announced is the news
+		budget := changeRows
+		if expanded {
+			budget = 0
+		}
+		c := t.bodyCtx(st, max(w-2, 1), width)
+		for _, ln := range t.clock.drawFiles(t.changes, c, budget) {
+			out = append(out, "  "+ln)
+		}
+	}
 	for i := range out {
 		out[i] = rail + pad + out[i]
 	}
 	return out
+}
+
+func (t *ToolRow) bodyCtx(st *theme.Styles, width, full int) bodyCtx {
+	return bodyCtx{width: width, full: full, st: st, hl: t.hl, density: t.clock.Density,
+		add: lipgloss.NewStyle().Foreground(st.T.DiffAdd), del: lipgloss.NewStyle().Foreground(st.T.DiffDel)}
 }
 
 // extras lists up to three other scalar arguments as key=value.

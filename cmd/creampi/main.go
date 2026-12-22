@@ -35,6 +35,7 @@ import (
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/secrets"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/shell"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/shelltool"
+	"github.com/T3-Venture-Labs-Limited/creampi/internal/snapshot"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/ui/app"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/ui/kitty"
 )
@@ -306,6 +307,7 @@ func run() error {
 	graphics, hint := imageSupport(cfg.Images, os.Getenv, tmuxPassthrough)
 	m.SetGraphics(graphics, os.Getenv("TMUX") != "")
 	m.SetImageHint(hint)
+	m.SetSnapshots(snapshot.New())
 	m.SetOpenSpec(openspec.New())
 	m.SetPiPath(piPath)
 	m.SetStateDir(state)

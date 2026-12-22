@@ -392,7 +392,7 @@ func (m *Model) applyFacts(msg factsMsg) (tea.Model, tea.Cmd) {
 	if c, ok := m.be.(interface{ Cwd() string }); ok {
 		if cwd := c.Cwd(); cwd != "" && cwd != m.cwd {
 			if m.cwd != cwd {
-				m.cwd = cwd
+				m.SetCwd(cwd)
 				m.refreshReasoning() // the project's settings may differ
 			}
 			m.resetLens()
@@ -577,11 +577,7 @@ func (m *Model) noteBefore(row *chat.ToolRow, name string, args json.RawMessage)
 	if p == "" {
 		return
 	}
-	if strings.HasPrefix(p, "~/") {
-		p = filepath.Join(m.homeDir(), p[2:])
-	} else if !filepath.IsAbs(p) {
-		p = filepath.Join(m.cwd, p)
-	}
+	p = m.absPath(p)
 	info, err := os.Stat(p)
 	switch {
 	case os.IsNotExist(err):
@@ -592,6 +588,17 @@ func (m *Model) noteBefore(row *chat.ToolRow, name string, args json.RawMessage)
 			row.SetBefore(true, string(b))
 		}
 	}
+}
+
+// absPath is a path of a tool call as an absolute one.
+func (m *Model) absPath(p string) string {
+	if strings.HasPrefix(p, "~/") {
+		return filepath.Join(m.homeDir(), p[2:])
+	}
+	if !filepath.IsAbs(p) {
+		return filepath.Join(m.cwd, p)
+	}
+	return p
 }
 
 // SetProfile names the Pi profile creampi runs under. The default profile is not named:

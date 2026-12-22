@@ -416,7 +416,7 @@ func (m *Model) clickChat(l layout.Layout, mo tea.Mouse) tea.Cmd {
 	}
 	if it := m.list.Items()[i]; it.ID() != "" {
 		switch it.(type) {
-		case *chat.ToolRow, *chat.Bash, *chat.Summary, *chat.Thinking, *chat.TurnSummary:
+		case *chat.ToolRow, *chat.Bash, *chat.Summary, *chat.Thinking, *chat.TurnSummary, *chat.TurnFiles:
 			m.list.SetExpandedKeepView(it.ID(), !m.list.Expanded(it.ID()))
 		}
 	}
@@ -638,7 +638,7 @@ func (m *Model) toggleRowAt(mo tea.Mouse) bool {
 		return false
 	}
 	switch m.list.Items()[i].(type) {
-	case *chat.ToolRow, *chat.Bash, *chat.Summary, *chat.Thinking, *chat.TurnSummary:
+	case *chat.ToolRow, *chat.Bash, *chat.Summary, *chat.Thinking, *chat.TurnSummary, *chat.TurnFiles:
 		return true
 	}
 	return false

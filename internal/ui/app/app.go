@@ -32,6 +32,7 @@ import (
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/rpc"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/sessionwatch"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/skills"
+	"github.com/T3-Venture-Labs-Limited/creampi/internal/snapshot"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/subagents"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/ui/chat"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/ui/dialog"
@@ -260,10 +261,13 @@ type Model struct {
 	hasTokens     bool
 	cost          float64
 	hasCost       bool
-	rate          tokenRateState // the token rate on the mode line (tokenrate.go)
-	statsSeq      int            // the last stats refresh asked for
-	statsDue      bool           // an assistant reply just ended: refresh the context use
-	statsShown    int            // the newest stats refresh shown
+	snap          *snapshot.Tracker            // what shell commands change; nil: not looked at (tests)
+	shellFiles    map[string][]chat.EditedFile // by call id, so a transcript read again keeps its diffs
+	editPaths     []string                     // files edit and write touched since the last look: their rows show the diff already
+	rate          tokenRateState               // the token rate on the mode line (tokenrate.go)
+	statsSeq      int                          // the last stats refresh asked for
+	statsDue      bool                         // an assistant reply just ended: refresh the context use
+	statsShown    int                          // the newest stats refresh shown
 	branch        string
 	files         []string
 	exts          []pi.Extension
@@ -395,7 +399,10 @@ func New() *Model {
 func (m *Model) SetBackend(b Backend, send func(tea.Msg)) { m.be, m.send = b, send }
 
 // SetCwd sets the working folder shown in the header and sidebar.
-func (m *Model) SetCwd(cwd string) { m.cwd = cwd }
+func (m *Model) SetCwd(cwd string) {
+	m.cwd = cwd
+	m.clock.Cwd, m.clock.Home = cwd, m.homeDir()
+}
 
 // Layout returns the current layout.
 func (m *Model) Layout() layout.Layout {
@@ -669,7 +676,7 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, m.secretPolled()
 	case PiEvent:
 		msg.Rec.Raw = m.scrubBytes(msg.Rec.Raw) // the streamed partial output of a tool carries the value
-		return m, tea.Batch(m.piEvent(msg.Rec), m.osEvent(msg.Rec), m.diffEvent(msg.Rec.Type, toolNameOf(msg.Rec.Raw)))
+		return m, tea.Batch(m.piEvent(msg.Rec), m.snapEvent(msg.Rec), m.osEvent(msg.Rec), m.diffEvent(msg.Rec.Type, toolNameOf(msg.Rec.Raw)))
 	case authProvsMsg:
 		return m, m.loginProviders(msg)
 	case authStartMsg:
@@ -711,6 +718,8 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, m.osDone(msg)
 	case osGroupsMsg:
 		return m, m.osGroups(msg)
+	case shellChangesMsg:
+		return m, m.shellChanged(msg)
 	case sessHitMsg:
 		return m, m.sessHit(msg)
 	case sessDeletedMsg:

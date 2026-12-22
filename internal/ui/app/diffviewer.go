@@ -160,7 +160,7 @@ func (m *Model) dvBuildLast() {
 	dv := m.dv
 	var files []dvFile
 	for _, e := range chat.LastTurnEdits(m.list.Items()) {
-		files = append(files, dvFile{name: e.Path, path: e.Path, added: e.Added, removed: e.Removed, lines: e.Lines, local: true, isNew: e.New})
+		files = append(files, dvFile{name: e.Path, path: e.Path, added: e.Added, removed: e.Removed, lines: e.Lines, local: true, isNew: e.New, note: e.Note})
 	}
 	dv.lists[dvLast] = dvList{files: files, loaded: true}
 	delete(dv.patches, dvKey(dvLast, ""))
