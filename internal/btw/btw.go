@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/T3-Venture-Labs-Limited/creampi/extension"
 	"github.com/T3-Venture-Labs-Limited/creampi/internal/rpc"
 )
 
@@ -103,6 +104,7 @@ type Options struct {
 	Model    string   // provider/id of the main session's model; "" lets Pi choose
 	Env      []string // the environment (use pi.ChildEnv(os.Environ()))
 	StateDir string   // where the 0600 context file lives
+	Private  string   // creampi's state folder, which the side Pi may not read
 	Messages []json.RawMessage
 	Diag     rpc.Sink
 }
@@ -110,11 +112,11 @@ type Options struct {
 // readOnlyTools are the only tools the side Pi has.
 const readOnlyTools = "read,grep,find,ls"
 
-// Args is the side Pi's command line. It has no session, no extensions, no
-// skills and only read-only tools; the tools that write or run commands are also
+// Args is the side Pi's command line. It has no session, no skills, no extension but the
+// guard that keeps it out of creampi's state folder, and only read-only tools; the tools that write or run commands are also
 // named in --exclude-tools, so even a future default cannot add them back.
-func Args(o Options, contextFile string) []string {
-	a := []string{"--mode", "rpc", "--no-session", "-ne", "--no-skills",
+func Args(o Options, contextFile, guardFile string) []string {
+	a := []string{"--mode", "rpc", "--no-session", "-ne", "-e", guardFile, "--no-skills",
 		"--tools", readOnlyTools, "--exclude-tools", "bash,edit,write,mcp__*"}
 	if o.Model != "" {
 		a = append(a, "--model", o.Model)
@@ -154,9 +156,16 @@ func Start(o Options) (*Side, error) {
 		_ = os.Remove(name)
 		return nil, err
 	}
-	c, err := rpc.Start(rpc.Config{Path: o.PiPath, Args: Args(o, name), Dir: o.Cwd, Env: o.Env, Diag: o.Diag})
+	guard := name + ".guard.ts"
+	if err := os.WriteFile(guard, extension.SideGuard, 0o600); err != nil {
+		_ = os.Remove(name)
+		return nil, err
+	}
+	env := append(append([]string(nil), o.Env...), "CREAMPI_GUARD_DIR="+o.Private)
+	c, err := rpc.Start(rpc.Config{Path: o.PiPath, Args: Args(o, name, guard), Dir: o.Cwd, Env: env, Diag: o.Diag})
 	if err != nil {
 		_ = os.Remove(name)
+		_ = os.Remove(guard)
 		return nil, err
 	}
 	return &Side{c: c, file: name}, nil
@@ -237,6 +246,7 @@ func (s *Side) Ask(ctx context.Context, question string) (<-chan Update, error) 
 func (s *Side) Close() {
 	s.c.Shutdown(0)
 	_ = os.Remove(s.file)
+	_ = os.Remove(s.file + ".guard.ts")
 }
 
 // ContextFile is the path of the context file (for tests).

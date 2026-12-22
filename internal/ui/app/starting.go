@@ -40,6 +40,7 @@ type StartFailedMsg struct{}
 // SetStarting opens the window while Pi starts. send is Program.Send; StartedMsg brings the backend.
 func (m *Model) SetStarting(resuming bool, send func(tea.Msg)) {
 	m.boot = bootState{on: true, resuming: resuming}
+	m.exts = nil // not known before Pi runs: its own, or creampi's set
 	m.send = send
 }
 
@@ -115,6 +116,7 @@ func (m *Model) bootDone(msg StartedMsg) tea.Cmd {
 	m.boot.on, m.boot.waiting = false, nil
 	m.be = msg.Backend
 	m.piPath, m.ownExts = msg.PiPath, msg.Extensions
+	m.exts = m.listExtensions(m.agentDir)
 	if msg.Cwd != "" {
 		m.SetCwd(msg.Cwd)
 	}

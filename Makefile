@@ -4,7 +4,7 @@ BIN := bin/creampi
 VERSION ?= 0.1.0-dev
 LDFLAGS := -X main.version=$(VERSION)
 
-.PHONY: build test vet check install fmt hooks changelog dist
+.PHONY: build test vet check install fmt hooks changelog dist pack-lock
 
 build:
 	$(GO) build -trimpath -ldflags "$(LDFLAGS)" -o $(BIN) ./cmd/creampi
@@ -37,3 +37,8 @@ changelog:
 # dist = release archives for Linux and macOS in dist/ (make dist VERSION=0.1.0).
 dist:
 	scripts/dist.sh $(VERSION)
+
+# pack-lock = write the lock file of the extensions creampi brings again, after a version changed in
+# internal/pack/files/pack.json (needs npm; downloads no package).
+pack-lock:
+	scripts/pack-lock.sh

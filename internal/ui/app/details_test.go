@@ -107,12 +107,12 @@ func TestTheDetailsPanelIsAsTallWithOneChangedFileAsWithThirtyFour(t *testing.T)
 
 func TestTheDetailsPanelTakesTheHeadersPlaceAndTheHeaderComesBack(t *testing.T) {
 	m := panelModel(100, 30, 3)
-	if first := strings.Split(screen(m), "\n")[0]; !strings.HasPrefix(first, "╱╱╱╱") || strings.Contains(first, "creampi ╱") {
+	if first := strings.Split(screen(m), "\n")[0]; !strings.HasPrefix(first, "╱╱╱╱") || strings.Contains(first, "Fix login redirect loop") {
 		t.Errorf("no header row while the panel is open: %q", first)
 	}
 	m.detailsOpen = false
 	first := strings.Split(screen(m), "\n")[0]
-	if !strings.Contains(first, "work") || !strings.Contains(first, "ctrl+d open") {
+	if !strings.Contains(first, "Fix login redirect loop") || !strings.Contains(first, "ctrl+d open") {
 		t.Errorf("the header is back: %q", first)
 	}
 }
@@ -201,7 +201,7 @@ func TestAHeaderThatIsQuietShowsNoCountsAndOneShellSessionShowsItsCount(t *testi
 	m := panelModel(100, 30, 3)
 	m.detailsOpen = false
 	quiet := strings.Split(screen(m), "\n")[0]
-	if strings.Contains(quiet, "shell") || !strings.Contains(quiet, "creampi ╱") || !strings.Contains(quiet, "Fix login redirect loop") {
+	if strings.Contains(quiet, "shell") || !strings.Contains(quiet, "Fix login redirect loop") {
 		t.Errorf("quiet: %q", quiet)
 	}
 	m2, _ := listModel(t)

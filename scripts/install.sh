@@ -7,7 +7,8 @@
 #   ./scripts/install.sh --no-doctor  skip the check at the end
 #
 # It puts the binary in ~/.local/bin and creampi's companion extension in
-# ~/.local/share/creampi. It never changes Pi's settings, profiles or sessions.
+# ~/.local/share/creampi, and downloads the Pi and the extensions creampi runs on into the same folder. It never
+# changes the settings or sessions of a Pi you already have.
 set -euo pipefail
 
 REPO_SLUG="T3-Venture-Labs-Limited/creampi"
@@ -106,11 +107,6 @@ esac
 say "Installing"
 "$ROOT/bin/creampi" install
 
-if ! command -v pi >/dev/null 2>&1; then
-  warn "Pi is not on your PATH. creampi is a front end for Pi and needs it:"
-  warn "  curl -fsSL https://pi.dev/install.sh | sh        (or: npm install -g --ignore-scripts @earendil-works/pi-coding-agent)"
-fi
-
 if [ "$RUN_DOCTOR" = 1 ]; then
   say "Checking your setup"
   # a failing check is information, not a reason to fail the install
@@ -118,4 +114,4 @@ if [ "$RUN_DOCTOR" = 1 ]; then
 fi
 
 say "Done. Start it with: creampi"
-echo "    Optional features (fleet window, diagnostics, memory...):  creampi extensions"
+echo "    What it comes with, and how to switch parts of it:  creampi extensions"

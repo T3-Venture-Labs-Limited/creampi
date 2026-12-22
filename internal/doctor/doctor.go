@@ -12,8 +12,7 @@ import (
 	"strings"
 )
 
-// TestedPi is the oldest Pi version creampi's tests run against; CI also runs the newest (see
-// .github/workflows/ci.yml). An older Pi gets a warning, a newer one does not.
+// TestedPi is the oldest Pi creampi is expected to work with when it runs on the user's own (extensions.source "pi").
 const TestedPi = "1.4.0"
 
 // Level is how serious a finding is.
